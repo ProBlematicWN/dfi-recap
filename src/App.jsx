@@ -6,6 +6,12 @@ const local=a=>a.map((_,i)=>a[(i-off+24)%24])
 const peak=a=>local(a).indexOf(Math.max(...local(a)))
 const Bars=({a})=>{const l=local(a),m=Math.max(...l,1);return <div className="bars">{l.map((v,i)=><i key={i} title={`${i}:00 — ${v}`} style={{height:`${v/m*100}%`}}/>)}</div>}
 const List=({items})=>items.map(([k,v])=><p key={k}>{k}<span>{v}</span></p>)
+const IMG=['png','jpg','jpeg','gif','webp','bmp','svg'],VID=['mp4','webm','mov','ogv'],AUD=['mp3','wav','ogg','m4a','flac']
+function Media({a}){const e=(a.name.split('.').pop()||'').toLowerCase(),u='/media/'+a.id,hide=ev=>ev.currentTarget.remove()
+ if(IMG.includes(e))return <img loading="lazy" src={u} alt={a.name} className="media" onError={hide}/>
+ if(VID.includes(e))return <video controls src={u} className="media" onError={hide}/>
+ if(AUD.includes(e))return <audio controls src={u}/>
+ return <a href={u} download>📎 {a.name}</a>}
 
 function slides({me:u,global:g}){
   const s=[]
@@ -13,7 +19,7 @@ function slides({me:u,global:g}){
     s.push(<><h2>Твои сообщения</h2><div className="big">{u.n}</div><p>Ты #{u.rank} по активности на сервере</p><p>Вложений: {u.att} · упоминаний: {u.ment}</p></>)
     s.push(<><h2>Когда ты пишешь</h2><Bars a={u.hours}/><p>Пик — около {peak(u.hours)}:00 по твоему времени</p></>)
     s.push(<><h2>Твоё любимое</h2><p>Каналы</p><List items={u.ch}/><p>Слова</p><List items={u.w}/></>)
-    s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<blockquote>«{u.best.text||'вложение'}»<small>{u.best.rx} реакций · {u.best.ch}</small></blockquote>}</>)
+    s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<blockquote>«{u.best.text||'вложение'}»<small>{u.best.rx} реакций · {u.best.ch}</small></blockquote>}{u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}{u.best?.attachments?.map(a=><Media key={a.id} a={a}/>)}</>)
   }
   if(u?.voice)s.push(<><h2>Голосовые каналы</h2><div className="big">{fh(u.voice.h)}</div><p>Место #{u.voice.rank} · сессий: {u.voice.sessions}</p>{u.voice.top&&<p>Чаще всего: {u.voice.top}</p>}</>)
   if(!s.length)s.push(<><h2>Тебя нет в статистике</h2><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></>)
@@ -26,14 +32,14 @@ function slides({me:u,global:g}){
 
 export default function App(){
   const[me,setMe]=useState(undefined),[r,setR]=useState(null),[i,setI]=useState(0)
-  const err=new URLSearchParams(location.search).get('error')
+  const q=new URLSearchParams(location.search),err=q.get('error'),as=q.get('as')
   useEffect(()=>{api('/api/me').then(setMe)},[])
-  const start=()=>api('/api/recap').then(d=>{setR(d);setI(0)})
+  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0)})
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
   let body
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<><h1>Рекап сервера</h1>{err&&<p className="err">{err==='not_member'?'Этот сайт только для участников сервера.':'Не удалось войти, попробуй ещё раз.'}</p>}<a className="btn" href="/auth/login">Войти через Discord</a></>
   else if(!r)body=<><h1>Привет, {me.name}!</h1><button onClick={start}>Получить рекап</button><button className="link" onClick={out}>Выйти</button></>
   else{const s=slides(r);body=<><div className="slide" key={i}>{s[i]}</div><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button><span>{i+1}/{s.length}</span>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
-  return <main>{body}</main>
+  return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

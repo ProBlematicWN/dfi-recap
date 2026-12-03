@@ -9,7 +9,7 @@ for f in glob.glob(sys.argv[1] + '/*.json'):
     j = json.load(open(f, encoding='utf-8'))
     if 'messages' not in j: continue
     for m in j['messages']:
-        m['_ch'] = j['channel']['name']; msgs.append(m)
+        m['_ch'] = j['channel']['name']; m['_cid'] = j['channel']['id']; msgs.append(m)
 by = {m['id']: m for m in msgs}
 V = json.load(open(sys.argv[2], encoding='utf-8')) if len(sys.argv) > 2 else {'users': {}, 'peak_concurrent': {'count': 0}}
 nm = lambda a: a.get('nickname') or a['name']
@@ -38,14 +38,15 @@ for m in msgs:
         for x in r.get('users', []): U[x['id']]['rx_out'] += 1
     u['rx_in'] += tot; G_rx += tot
     if tot and (not u['best'] or tot > u['best']['rx']):
-        u['best'] = {'rx': tot, 'text': m['content'][:200], 'ch': m['_ch']}
+        u['best'] = {'rx': tot, 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
+                    'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
 act = sorted([(k, u) for k, u in U.items() if u['n']], key=lambda x: -x[1]['n'])
 rank = {k: i+1 for i, (k, _) in enumerate(act)}
 vu = V['users']; vrank = {k: i+1 for i, k in enumerate(sorted(vu, key=lambda k: -vu[k]['seconds']))}
 top = lambda c, n: [[k, v] for k, v in c.most_common(n)]
 users = {}
 for k, u in U.items():
-    d = dict(n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
+    d = dict(name=u['name'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
              hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'])
     if k in vu:
         v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
