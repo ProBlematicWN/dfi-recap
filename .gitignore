@@ -6,4 +6,5 @@ data/*.json
 voice_events.json
 voice_stats.json
 exports/
+media/
 __pycache__/
