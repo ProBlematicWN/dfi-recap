@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""python tools/build_recap.py ПАПКА_С_ЭКСПОРТАМИ [voice_stats.json] > data/recap.json
+Экспорты нужны в JSON, в UTC, с тродами."""
+import json, sys, glob, re, collections as C
+sys.stdout.reconfigure(encoding='utf-8')
+STOP = set('это как что так для или его она они было были если когда тоже просто только можно есть ещё еще нет вот уже тебя меня тут там весь всё все чего чтобы потому'.split())
+msgs = []
+for f in glob.glob(sys.argv[1] + '/*.json'):
+    j = json.load(open(f, encoding='utf-8'))
+    if 'messages' not in j: continue
+    for m in j['messages']:
+        m['_ch'] = j['channel']['name']; msgs.append(m)
+by = {m['id']: m for m in msgs}
+V = json.load(open(sys.argv[2], encoding='utf-8')) if len(sys.argv) > 2 else {'users': {}, 'peak_concurrent': {'count': 0}}
+nm = lambda a: a.get('nickname') or a['name']
+# DCE рендерит пинг как @Никнейм — вычистим их, чтобы ники не считались как слова
+_names = sorted({nm(x) for m in msgs for x in (m['author'], *m.get('mentions', [])) if (nm(x) or '').strip()}, key=len, reverse=True)
+MRE = re.compile(r'@(' + '|'.join(map(re.escape, _names)) + r')', re.I) if _names else None
+U = C.defaultdict(lambda: dict(name='', avatar='', n=0, att=0, ment=0, repl_in=0, rx_in=0, rx_out=0,
+                               hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), best=None))
+G_h = [0]*24; G_ch = C.Counter(); G_w = C.Counter(); G_rx = 0
+for m in msgs:
+    a = m['author']
+    if a.get('isBot') or m['type'] not in ('Default', 'Reply'): continue
+    u = U[a['id']]; u['name'] = nm(a); u['avatar'] = a.get('avatarUrl', ''); u['n'] += 1; u['ch'][m['_ch']] += 1
+    hr = int(m['timestamp'][11:13]); u['hours'][hr] += 1; G_h[hr] += 1; G_ch[m['_ch']] += 1
+    u['att'] += len(m['attachments'])
+    for x in m['mentions']: U[x['id']]['ment'] += 1
+    txt = MRE.sub(' ', m['content']) if MRE else m['content']
+    for t in re.findall(r'[^\W\d_]{4,}', re.sub(r'https?://\S+|<[^>]+>', '', txt).lower()):
+        if t not in STOP: u['w'][t] += 1; G_w[t] += 1
+    t = by.get((m.get('reference') or {}).get('messageId'))
+    if m['type'] == 'Reply' and t:
+        u['rp'][nm(t['author'])] += 1; U[t['author']['id']]['repl_in'] += 1
+    tot = 0
+    for r in m['reactions']:
+        tot += r['count']
+        for x in r.get('users', []): U[x['id']]['rx_out'] += 1
+    u['rx_in'] += tot; G_rx += tot
+    if tot and (not u['best'] or tot > u['best']['rx']):
+        u['best'] = {'rx': tot, 'text': m['content'][:200], 'ch': m['_ch']}
+act = sorted([(k, u) for k, u in U.items() if u['n']], key=lambda x: -x[1]['n'])
+rank = {k: i+1 for i, (k, _) in enumerate(act)}
+vu = V['users']; vrank = {k: i+1 for i, k in enumerate(sorted(vu, key=lambda k: -vu[k]['seconds']))}
+top = lambda c, n: [[k, v] for k, v in c.most_common(n)]
+users = {}
+for k, u in U.items():
+    d = dict(n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
+             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'])
+    if k in vu:
+        v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
+    users[k] = d
+g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, ch=top(G_ch, 5), w=top(G_w, 8),
+         top=[dict(name=u['name'], avatar=u['avatar'], n=u['n']) for _, u in act[:5]],
+         voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],
+                    top=[dict(name=v.get('name'), h=round(v['seconds']/3600, 1)) for v in sorted(vu.values(), key=lambda v: -v['seconds'])[:3]]))
+json.dump({'users': users, 'global': g}, sys.stdout, ensure_ascii=False)

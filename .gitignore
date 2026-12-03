@@ -1,0 +1,9 @@
+.env
+node_modules
+dist
+data/*.json
+*.log
+voice_events.json
+voice_stats.json
+exports/
+__pycache__/
