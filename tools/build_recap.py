@@ -13,8 +13,9 @@ for f in glob.glob(sys.argv[1] + '/*.json'):
 by = {m['id']: m for m in msgs}
 V = json.load(open(sys.argv[2], encoding='utf-8')) if len(sys.argv) > 2 else {'users': {}, 'peak_concurrent': {'count': 0}}
 nm = lambda a: a['name'] # discord-никнейм (username), не серверный ник
-# DCE рендерит пинг как @Никнейм — вычистим их, чтобы ники не считались как слова
-_names = sorted({nm(x) for m in msgs for x in (m['author'], *m.get('mentions', [])) if (nm(x) or '').strip()}, key=len, reverse=True)
+# DCE рендерит пинг как @Ник — и юзернейм, и серверный никнейм — вычистим их, чтобы ники не считались как слова
+_names = sorted({s for m in msgs for x in (m['author'], *m.get('mentions', []))
+                 for s in ((x.get('name') or '').strip(), (x.get('nickname') or '').strip()) if s}, key=len, reverse=True)
 MRE = re.compile(r'@(' + '|'.join(map(re.escape, _names)) + r')', re.I) if _names else None
 U = C.defaultdict(lambda: dict(name='', avatar='', n=0, att=0, ment=0, repl_in=0, rx_in=0, rx_out=0,
                                hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None))
