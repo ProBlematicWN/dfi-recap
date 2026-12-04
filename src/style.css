@@ -1,7 +1,7 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#0f0f1a;color:#eee;font:16px system-ui,sans-serif}
-main{min-height:100vh;display:grid;align-content:center;gap:16px;padding:24px;text-align:center;max-width:520px;margin:auto}
+main{min-height:100vh;display:grid;align-content:center;gap:16px;padding:24px;text-align:center;max-width:640px;margin:auto}
 h1,h2{margin:0 0 8px}
 .big{font-size:72px;font-weight:800;color:#a78bfa}
 .btn,button{background:#5865f2;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;cursor:pointer;text-decoration:none}
@@ -14,5 +14,13 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .media{max-width:100%;border-radius:10px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px}.bars i{flex:1;background:#a78bfa;border-radius:3px 3px 0 0;min-height:2px}
 blockquote{margin:12px 0;padding:10px 14px;background:#1c1c30;border-radius:10px;text-align:left}small{display:block;color:#888}
+.graph{display:block;width:100%;max-width:none;height:520px;margin:8px auto 0;background:#141426;border-radius:12px;touch-action:none}
+.ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden} /* резерв ровно на 2 строки инфо о ноде — hover с длинным ником не должен двигать вёрстку */
+.elink{animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.glabel{font:600 13px system-ui,sans-serif;fill:#eee;paint-order:stroke;stroke:#0f0f1a;stroke-width:3px}
+.gnum{font:700 13px system-ui,sans-serif;fill:#a78bfa;paint-order:stroke;stroke:#0f0f1a;stroke-width:3px}
+.mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:13px;color:#888}
+.mute img{width:24px;height:24px;border-radius:50%}
 .err{color:#f87171}
 .as{background:#1c1c30;color:#a78bfa;border-radius:10px;padding:8px;font-size:14px}

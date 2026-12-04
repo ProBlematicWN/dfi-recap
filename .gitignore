@@ -8,3 +8,4 @@ voice_stats.json
 exports/
 media/
 __pycache__/
+.pi/

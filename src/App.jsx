@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useMemo,useState} from 'react'
+import{forceSimulation,forceLink,forceManyBody,forceCenter,forceCollide}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 const fh=n=>n>=1?`${n.toFixed(1)} ч`:`${Math.round(n*60)} мин`
 const off=Math.round(-new Date().getTimezoneOffset()/60)
@@ -13,6 +14,99 @@ function Media({a}){const e=(a.name.split('.').pop()||'').toLowerCase(),u='/medi
  if(AUD.includes(e))return <audio controls src={u}/>
  return <a href={u} download>📎 {a.name}</a>}
 
+const cut=s=>s.length>12?s.slice(0,11)+'…':s
+const av128=u=>(u||'').replace(/([?&])size=\d+/,'$1size=128')
+
+// общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
+export function Graph({g}){
+  const[sel,setSel]=useState(null)
+  const{nodes,links,vb,silent}=useMemo(()=>{
+    const ids=new Set(g.graph.n.map(n=>n.id))
+    const used=new Set()
+    for(const[a,b]of g.graph.e){if(ids.has(a)&&ids.has(b)){used.add(a);used.add(b)}}
+    const maxN=Math.max(...g.graph.n.map(n=>n.n),1)
+    const nodes=g.graph.n.filter(n=>used.has(n.id)).map((n,i)=>({id:n.id,name:n.name,avatar:n.avatar,
+      r:14+Math.round(16*Math.sqrt(n.n/maxN)),x:Math.cos(i*2.4)*220,y:Math.sin(i*2.4)*220}))
+    const links=g.graph.e.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b,w])=>({source:a,target:b,w}))
+    if(nodes.length){
+      const sm=forceSimulation(nodes)
+        .force('link',forceLink(links).id(n=>n.id).distance(130))
+        .force('charge',forceManyBody().strength(-320))
+        .force('center',forceCenter(0,0))
+        .force('collide',forceCollide(n=>n.r+16))
+        .stop()
+      for(let i=0;i<300;i++)sm.tick()
+    }
+    const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
+    const x0=xs.length?Math.min(...xs)-60:-180,x1=xs.length?Math.max(...xs)+60:180
+    const y0=ys.length?Math.min(...ys)-50:-180,y1=ys.length?Math.max(...ys)+55:180
+    return{nodes,links,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id))}
+  },[g])
+  const maxW=Math.max(...links.map(l=>l.w),1)
+  const nbr=useMemo(()=>{if(!sel)return null
+    const s=new Set([sel])
+    for(const l of links){if(l.source.id===sel)s.add(l.target.id);if(l.target.id===sel)s.add(l.source.id)}
+    return s},[sel,links])
+  if(!vb&&!silent.length)return null
+  // все ноды без связей — только молчуны
+  if(!vb)return <div className="mute">{silent.map(n=><img key={n.id} src={av128(n.avatar)} title={n.name}/>)}<span>молчуны</span></div>
+  const s=nodes.find(n=>n.id===sel)
+  const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
+    .map(l=>`${(l.source.id===sel?l.target:l.source).name} (${l.w})`):[]
+  return <>
+    <svg className="graph" viewBox={`${vb.x0} ${vb.y0} ${vb.w} ${vb.h}`}>
+      {links.map((l,i)=>{const t=l.w/maxW,on=sel&&(l.source.id===sel||l.target.id===sel)
+        return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
+          strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
+          stroke="#a78bfa" strokeWidth={1+2.5*t}
+          opacity={sel?(on?Math.min(1,0.55+0.45*t):0.06):(0.2+0.5*t)}/>})}
+      {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
+        onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
+        onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
+        onPointerUp={e=>e.pointerType!=='mouse'&&setSel(s=>s===n.id?null:n.id)}>
+        <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
+        <circle r={n.r} fill="#5865f2"/>
+        {n.avatar&&<image href={av128(n.avatar)} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>}
+        <circle r={n.r} fill="none" stroke={sel===n.id?'#a78bfa':'rgba(255,255,255,.4)'} strokeWidth={sel===n.id?2.5:1}/>
+        <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
+      </g>)}
+    </svg>
+    <p className="ginfo">{s&&<><b>{s.name}</b> — связи: {top.join(', ')||'нет'}</>}</p>
+    {silent.length>0&&<div className="mute">{silent.map(n=><img key={n.id} src={av128(n.avatar)} title={n.name}/>)}<span>молчуны</span></div>}
+  </>
+}
+
+// «Твои 3 связи»: топ-3 рёбер, где участвует пользователь (в recap.json на узла ≤3 рёбер, уже отсортированы по weight)
+export function Tri({u,g}){
+  const map=new Map(g.graph.n.map(n=>[n.id,n]))
+  const me=map.get(u.id)
+  const mine=g.graph.e.filter(([a,b])=>a===u.id||b===u.id)
+    .map(([a,b,w])=>({p:map.get(a===u.id?b:a),w})).filter(x=>x.p).sort((a,b)=>b.w-a.w).slice(0,3)
+  if(!mine.length||!me)return null
+  const maxW=Math.max(...mine.map(m=>m.w),1),W=360,H=330,cx=W/2,cy=170,R=112
+  return <svg className="graph" viewBox={`0 0 ${W} ${H}`}>
+    {mine.map((m,i)=>{const a=-Math.PI/2+i*2.094,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a)
+      return <g key={i}>
+        <line x1={cx} y1={cy} x2={x} y2={y} stroke="#a78bfa" strokeWidth={1.5+4.5*m.w/maxW} opacity={0.35+0.5*m.w/maxW}/>
+        <text className="gnum" x={(cx+x)/2} y={(cy+y)/2-8} textAnchor="middle">{m.w}</text>
+        <defs><clipPath id={`tc${i}`}><circle r={30}/></clipPath></defs>
+        <g transform={`translate(${x},${y})`}>
+          <circle r={30} fill="#5865f2"/>
+          {m.p.avatar&&<image href={av128(m.p.avatar)} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>}
+          <circle r={30} fill="none" stroke="rgba(255,255,255,.4)"/>
+          <text className="glabel" y={48} textAnchor="middle">{cut(m.p.name)}</text>
+        </g>
+      </g>})}
+    <g transform={`translate(${cx},${cy})`}>
+      <defs><clipPath id="tcme"><circle r={44}/></clipPath></defs>
+      <circle r={44} fill="#5865f2"/>
+      {me.avatar&&<image href={av128(me.avatar)} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>}
+      <circle r={44} fill="none" stroke="#a78bfa" strokeWidth={2}/>
+      <text className="glabel" y={62} textAnchor="middle">{cut(u.name)} · ты</text>
+    </g>
+  </svg>
+}
+
 function slides({me:u,global:g}){
   const s=[]
   if(u?.n){
@@ -26,6 +120,9 @@ function slides({me:u,global:g}){
   s.push(<><h2>Сервер в цифрах</h2><div className="big">{g.n}</div><p>сообщений от {g.members} человек · реакций: {g.rx}</p><p>В голосовых: {fh(g.voice.h)} · пик онлайна: {g.voice.peak}</p></>)
   s.push(<><h2>Топ болтунов</h2>{g.top.map((t,i)=><p key={i}>{i+1}. <img src={t.avatar}/> {t.name}<span>{t.n}</span></p>)}{g.voice.top.length>0&&<><p>В войсе</p>{g.voice.top.map(t=><p key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}</>)
   s.push(<><h2>Когда оживает сервер</h2><Bars a={g.hours}/><p>Пик — около {peak(g.hours)}:00</p><List items={g.ch}/></>)
+  if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
+    s.push(<><h2>Твои 3 связи</h2><p>С кем вы чаще всего отвечаете друг другу (число на линии — ответы)</p><Tri u={u} g={g}/></>)
+  if(g.graph)s.push(<><h2>Кто с кем</h2><p>Ноды — участники, чем толще линия, тем чаще отвечают друг другу. Коснись ноды — подсветятся её связи</p><Graph g={g}/></>)
   s.push(<><h2>Слова сервера</h2><List items={g.w}/><p>Спасибо, что ты здесь 💜</p></>)
   return s
 }
