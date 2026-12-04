@@ -26,7 +26,7 @@ app.get('/auth/callback',async(req,res)=>{
     const m=await fetch(`https://discord.com/api/users/@me/guilds/${GUILD_ID}/member`,{headers:{Authorization:`Bearer ${t.access_token}`}})
     if(!m.ok){console.error('auth: not member',m.status);return res.redirect('/?error=not_member')}
     const mem=await m.json(),u=mem.user
-    setC(res,'s',pack({id:u.id,name:mem.nick||u.global_name||u.username,exp:Date.now()+604800000}),604800)
+    setC(res,'s',pack({id:u.id,name:u.username,exp:Date.now()+604800000}),604800)
     res.redirect('/')
   }catch{res.redirect('/?error=auth')}
 })
