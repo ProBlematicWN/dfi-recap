@@ -228,7 +228,8 @@ function BlurBg({top, me}){
   </div>
 }
 
-function slides({me:u,global:g}){
+function slides({me:u,global:g},go){
+  go=go||{setI:()=>{},out:()=>{}}
   const s=[]
   if(u?.n){
     s.push(<div className="s1">
@@ -282,10 +283,17 @@ function slides({me:u,global:g}){
     <Graph g={g}/>
     <p className="gcap">Чем толще линия, тем чаще отвечают друг другу. Коснись ноды</p>
   </div></div>)
-  s.push(<div className="hslide"><h2>Спасибо,<br/>что ты здесь</h2><div className="hbody">
-    <p className="lbl">Слова сервера</p>
+  s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
     <List items={g.w}/>
   </div></div>)
+  s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
+    <div className="thanks-nums">
+      <div><b>{g.n.toLocaleString('ru')}</b><small>сообщений</small></div>
+      <div><b>{g.members}</b><small>человек</small></div>
+      <div><b>{g.voice.h.toLocaleString('ru',{maximumFractionDigits:1})}</b><small>часов в голосовых</small></div>
+    </div>
+    <button className="link thanks-out" onClick={go.out}>Выйти</button>
+  </div>)
   return s
 }
 
@@ -301,6 +309,7 @@ export default function App(){
     return()=>window.removeEventListener('keydown',kd)},[ns])
   const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0)})
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
+  const go={setI,out}
   let body
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<Gate error={err} me={null}>
@@ -313,7 +322,7 @@ export default function App(){
     <button className="gate-btn" onClick={start}>Получить рекап</button>
     <button className="link" onClick={out}>Выйти</button>
   </Gate>
-  else{const s=slides(r),p=r.global?.period
+  else{const s=slides(r,go),p=r.global?.period
     body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<Frame n={i+1} total={s.length} me={r.me} period={p?`${dmy(p.from)}–${dmy(p.to)}`:''} key={i}>{s[i]}</Frame><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }
