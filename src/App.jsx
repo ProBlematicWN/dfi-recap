@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import{forceSimulation,forceLink,forceManyBody,forceCenter,forceCollide}from'd3-force'
+import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 const fh=n=>n>=1?`${n.toFixed(1)} ч`:`${Math.round(n*60)} мин`
 const tzMin=-new Date().getTimezoneOffset() // минуты восточнее UTC: +120 = UTC+2, +330 = UTC+5:30
@@ -62,31 +62,40 @@ function Frame({n,total,me,period,children}){
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
 export function Graph({g}){
   const[sel,setSel]=useState(null)
+  // на узких экранах svg ужимается сильнее всего — размеры в user-units увеличиваем, иначе на 375px аватар/подпись мельчают нужного px-минимума
+  const small=typeof matchMedia!=='undefined'&&matchMedia('(max-width:760px)').matches
+  // радиус отрисовки (на мобиле крупнее) и зона нажатия ≥40px на экране
+  const R=n=>small?Math.max(n.r*2,42):n.r
+  const HR=n=>small?Math.max(R(n),54):Math.max(n.r,26)
   // пан/зум «как карта»: свой viewBox поверх базового, колёсик/щипок — зум к курсору, драг — сдвиг
   const svgRef=useRef(null)
   const[vw,setVw]=useState(null)
   const drag=useRef(null)
   const{nodes,links,vb,silent}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
-    const used=new Set()
-    for(const[a,b]of g.graph.e){if(ids.has(a)&&ids.has(b)){used.add(a);used.add(b)}}
+    // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
+    const vis=g.graph.e.filter(([a,b,w])=>ids.has(a)&&ids.has(b)&&w>1)
+    const used=new Set(vis.flatMap(([a,b])=>[a,b]))
     const maxN=Math.max(...g.graph.n.map(n=>n.n),1)
+    // размеры в user-units подобраны под px-минимумы (аватар ≥32px, подпись ≥12px, тап ≥40px) на масштабе ~0.94 на 1440 и ~0.4 на 375
     const nodes=g.graph.n.filter(n=>used.has(n.id)).map((n,i)=>({id:n.id,name:n.name,avatar:n.avatar,
-      r:14+Math.round(16*Math.sqrt(n.n/maxN)),x:Math.cos(i*2.4)*220,y:Math.sin(i*2.4)*220}))
-    const links=g.graph.e.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b,w])=>({source:a,target:b,w}))
+      r:20+14*Math.round(Math.sqrt(n.n/maxN)),x:Math.cos(i*2.4)*220,y:Math.sin(i*2.4)*220,
+      // половина ширины подписи по её реальной длине (cut обрывает на 12) — collide по бОльшей стороне, чтобы ники не наезжали
+      hw:Math.min(cut(n.name).length,12)*(small?8.3:4.7)}))
+    const links=vis.map(([a,b,w])=>({source:a,target:b,w}))
     if(nodes.length){
       const sm=forceSimulation(nodes)
         .force('link',forceLink(links).id(n=>n.id).distance(130))
         .force('charge',forceManyBody().strength(-320))
-        .force('center',forceCenter(0,0))
-        .force('collide',forceCollide(n=>n.r+16))
+        .force('x',forceX(0).strength(0.04))
+        .force('y',forceY(0).strength(0.05))
+        .force('collide',forceCollide(n=>Math.max(n.r,R(n),n.hw)+12))
         .stop()
-      // clamp каждый тик: иначе изолированные ноды (без рёбер) улетают, и viewBox вытягивается в тонкую полоску
-      for(let i=0;i<300;i++){sm.tick();for(const n of nodes){n.x=Math.max(-330,Math.min(330,n.x));n.y=Math.max(-240,Math.min(240,n.y))}}
+      for(let i=0;i<300;i++)sm.tick()
     }
     const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
-    const x0=xs.length?Math.min(...xs)-60:-180,x1=xs.length?Math.max(...xs)+60:180
-    const y0=ys.length?Math.min(...ys)-50:-180,y1=ys.length?Math.max(...ys)+55:180
+    const x0=xs.length?Math.min(...xs)-(small?100:75):-180,x1=xs.length?Math.max(...xs)+(small?100:75):180
+    const y0=ys.length?Math.min(...ys)-(small?85:60):-180,y1=ys.length?Math.max(...ys)+(small?150:75):180
     return{nodes,links,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id))}
   },[g])
   const maxW=Math.max(...links.map(l=>l.w),1)
@@ -130,10 +139,11 @@ export function Graph({g}){
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
         onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
-        <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
-        <image href={n.avatar} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
-        <circle r={n.r} fill="none" stroke={sel===n.id?'var(--accent)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
-        <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
+        <defs><clipPath id={`gc${i}`}><circle r={R(n)}/></clipPath></defs>
+        <circle r={HR(n)} fill="transparent" stroke="none"/>
+        <image href={n.avatar} x={-R(n)} y={-R(n)} width={2*R(n)} height={2*R(n)} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
+        <circle r={R(n)} fill="none" stroke={sel===n.id?'var(--accent)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
+        <text className="glabel" y={R(n)+(small?36:17)} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
@@ -148,26 +158,17 @@ export function Tri({u,g}){
   const mine=g.graph.e.filter(([a,b])=>a===u.id||b===u.id)
     .map(([a,b,w])=>({p:map.get(a===u.id?b:a),w})).filter(x=>x.p).sort((a,b)=>b.w-a.w).slice(0,3)
   if(!mine.length||!me)return null
-  const maxW=Math.max(...mine.map(m=>m.w),1),W=360,H=330,cx=W/2,cy=170,R=112
-  return <svg className="graph" viewBox={`0 0 ${W} ${H}`}>
-    {mine.map((m,i)=>{const a=-Math.PI/2+i*2.094,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a)
-      return <g key={i}>
-        <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fg)" strokeWidth={1.5+4.5*m.w/maxW} opacity={0.35+0.5*m.w/maxW}/>
-        <text className="gnum" x={(cx+x)/2} y={(cy+y)/2-8} textAnchor="middle">{m.w}</text>
-        <defs><clipPath id={`tc${i}`}><circle r={30}/></clipPath></defs>
-        <g transform={`translate(${x},${y})`}>
-          <image href={m.p.avatar} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>
-          <circle r={30} fill="none" stroke="var(--line)"/>
-          <text className="glabel" y={48} textAnchor="middle">{cut(m.p.name)}</text>
-        </g>
-      </g>})}
-    <g transform={`translate(${cx},${cy})`}>
-      <defs><clipPath id="tcme"><circle r={44}/></clipPath></defs>
-      <image href={me.avatar} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>
-      <circle r={44} fill="none" stroke="var(--accent)" strokeWidth={2}/>
-      <text className="glabel" y={62} textAnchor="middle">{cut(u.name)} · ты</text>
-    </g>
-  </svg>
+  const maxW=Math.max(...mine.map(m=>m.w),1)
+  return <div className="tri">
+    <div className="tri-me"><Av src={me.avatar} n={84}/><b>{cut(u.name)}</b><small>ты</small></div>
+    <div className="tri-list">
+      {mine.map((m,i)=><div className="tri-row" key={i}>
+        <UserChip user={m.p}/>
+        <div className="tri-bar"><i style={{width:`${Math.max(6,m.w/maxW*100)}%`,background:i===0?'var(--accent)':'var(--fg)'}}/></div>
+        <span className="tri-num">{m.w}</span>
+      </div>)}
+    </div>
+  </div>
 }
 
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
@@ -253,12 +254,12 @@ function slides({me:u,global:g}){
   </div></div>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
     s.push(<div className="hslide"><h2>Твои<br/>3 связи</h2><div className="hbody">
-      <p>С кем вы чаще всего отвечаете друг другу (число на линии — ответы)</p>
+      <p>Кому ты отвечаешь и кто тебе чаще всего</p>
       <Tri u={u} g={g}/>
     </div></div>)
-  if(g.graph)s.push(<div className="hslide"><h2>Кто с кем</h2><div className="hbody wide">
+  if(g.graph)s.push(<div className="hslide graphslide"><h2>Кто с кем</h2><div className="hbody">
     <Graph g={g}/>
-    <p>Ноды — участники, чем толще линия, тем чаще отвечают друг другу. Коснись ноды — подсветятся её связи. Перетаскивай и приближай, как карту (двойной клик — сброс)</p>
+    <p className="gcap">Чем толще линия, тем чаще отвечают друг другу. Коснись ноды</p>
   </div></div>)
   s.push(<div className="hslide"><h2>Спасибо,<br/>что ты здесь</h2><div className="hbody">
     <p className="lbl">Слова сервера</p>

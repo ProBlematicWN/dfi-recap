@@ -102,6 +102,18 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .rk{flex:none;width:26px;font-weight:800;color:var(--accent)}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .hslide .big{font-size:clamp(48px,7vw,110px)}
+/* «Твои 3 связи»: ты слева крупно, три человека справа в столбик с полосами-долями */
+.tri{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px clamp(18px,3vw,40px);align-items:center;margin-top:6px}
+.tri-me{display:grid;justify-items:center;gap:6px;text-align:center}
+.tri-me b{font-size:1.15em;max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tri-me small{color:var(--mute);font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
+.tri-list{display:grid;gap:16px;min-width:0}
+.tri-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:12px}
+.tri-row .chip{max-width:100%;overflow:hidden}
+.tri-bar{height:10px;background:var(--line-soft);border-radius:5px;overflow:hidden}
+.tri-bar i{display:block;height:100%;border-radius:5px}
+.tri-num{color:var(--accent);font-weight:700;font-size:1.25em;min-width:1.2ch;text-align:right}
+@media (max-width:760px){.tri{grid-template-columns:1fr}.tri-me{justify-items:start;text-align:left}}
 /* график по часам (общий для «когда ты пишешь» и «когда оживает сервер»): подписи оси абсолютные, пик над столбцом */
 .hchart{position:relative;display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:26px}
 .hcol{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:pointer}
@@ -117,12 +129,19 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 @media (max-width:760px){.hchart{gap:1px}} /* зона нажатия у столбцов не уже ~14px на узких экранах */
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}
 small{display:block;color:var(--mute);overflow-wrap:anywhere}
-.graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:none}
+/* еле заметная рамка: показывает границы окна со связями, когда его сдвинули/приблизил */
+.graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:none;border:1px solid var(--line-soft);border-radius:16px}
+/* «Кто с кем»: заголовок слева, граф справа на ~2/3 и почти во всю высоту слайда */
+.graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);min-height:78vh}
+.graphslide .graph{height:calc(78vh - 90px);min-height:420px}
+.gcap{margin:6px 0 0;font-size:13px;color:var(--mute)}
+@media (max-width:760px){.graphslide{grid-template-columns:1fr;min-height:auto}.graphslide .graph{height:min(70vh,560px)}}
 .gpan{cursor:grab;user-select:none}
 .ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden}
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
-.glabel{font:600 12px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.glabel{font:600 13px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px} /* 13px в units при масштабе ~0.93 даёт ≥12px на экране */
+@media (max-width:760px){.glabel{font-size:32px;stroke-width:7px}} /* svg на 375px масштабируется ~0.38× — 32 units ≈ 12px на экране */
 .gnum{font:700 12px var(--ff);fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
 .mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px;color:var(--mute)}
 .mute img{width:24px;height:24px;border-radius:50%}
