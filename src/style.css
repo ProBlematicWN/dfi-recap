@@ -151,4 +151,16 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px;color:var(--mute)}
 .mute img{width:24px;height:24px;border-radius:50%}
 .err{color:#FF7096}
+/* экраны входа/приветствия: каркас как у слайдов, контент по центру экрана, розовый блок как на слайде 1 */
+.gate{display:grid;grid-template-rows:auto 1fr auto;min-height:calc(100vh - 200px)} /* 200 = паддинги main + бейдж теста + штрихкод-планка, чтобы низ был на экране без скролла */
+/* десктоп: контент слева у края колонки, розовый блок справа от текста — не перекрывает его */
+.gate-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:clamp(24px,4vw,64px)}
+.gate-in{display:grid;gap:18px;justify-items:start;max-width:100%}
+.gate-block{width:100%;height:min(46vh,420px);background:var(--accent)}
+.gate-h{font-size:clamp(44px,6vw,96px);overflow-wrap:anywhere} /* в узкой колонке 9vw рвало «Интернетов» */
+.gate-sub{margin:0;font-size:14px;color:var(--mute)}
+.gate-btn{align-self:start;font-size:15px;padding:12px 24px}
+.gate-in .link{margin-top:-6px;font-size:12px;padding:4px 0}
+/* мобилка: одна колонка, блок идёт после текста — ничего не перекрывает */
+@media (max-width:600px){.gate-mid{grid-template-columns:1fr;align-content:center;gap:20px}.gate-block{height:100px}}
 .as{position:relative;z-index:1;border:1px solid var(--line);padding:8px;font-size:12px;color:var(--mute)}

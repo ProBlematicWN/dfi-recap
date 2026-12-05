@@ -59,6 +59,19 @@ function Frame({n,total,me,period,children}){
   </div>
 }
 
+// экраны входа и приветствия: тот же каркас, что у слайдов (линии сверху/снизу, имя сайта в шапке)
+function Gate({error,me,children}){
+  return <div className="gate">
+    <header className="f-top"><span>{GUILD}</span></header>
+    <div className="gate-mid">
+      <div className="gate-in">{children}</div>
+      <i className="gate-block" aria-hidden="true"/>
+    </div>
+    <footer className="f-bot"><span/><Barcode id={me?.id}/></footer>
+  </div>
+}
+const ERR={not_member:'Только для участников сервера',state:'Не вышло войти — попробуй ещё раз',auth:'Не вышло войти — попробуй ещё раз'}
+
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
 export function Graph({g}){
   const[sel,setSel]=useState(null)
@@ -281,8 +294,16 @@ export default function App(){
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
   let body
   if(me===undefined)body=<p>Загрузка…</p>
-  else if(!me)body=<><h1>Рекап сервера</h1>{err&&<p className="err">{err==='not_member'?'Этот сайт только для участников сервера.':'Не удалось войти, попробуй ещё раз.'}</p>}<a className="btn" href="/auth/login">Войти через Discord</a></>
-  else if(!r)body=<><h1>Привет, {me.name}!</h1><button onClick={start}>Получить рекап</button><button className="link" onClick={out}>Выйти</button></>
+  else if(!me)body=<Gate error={err} me={null}>
+    <h1 className="gate-h">Дискорд<br/>из Интернетов</h1>
+    {err?<p className="gate-sub">{ERR[err]||ERR.auth}</p>:<p className="gate-sub">Только для участников сервера</p>}
+    <a className="btn gate-btn" href="/auth/login">Войти через Discord</a>
+  </Gate>
+  else if(!r)body=<Gate me={me}>
+    <h1 className="gate-h">Привет,<br/>{me.name}!</h1>
+    <button className="gate-btn" onClick={start}>Получить рекап</button>
+    <button className="link" onClick={out}>Выйти</button>
+  </Gate>
   else{const s=slides(r),p=r.global?.period
     body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<Frame n={i+1} total={s.length} me={r.me} period={p?`${dmy(p.from)}–${dmy(p.to)}`:''} key={i}>{s[i]}</Frame><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
