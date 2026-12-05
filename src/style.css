@@ -30,6 +30,10 @@ button:disabled{opacity:.3}
 .bbg-rx i{width:11px;height:11px;border-radius:50%}
 /* мягкая тень по центру — текст слайда читается поверх карточек */
 /* 4-й слайд: та же карточка сообщения, но в полный размер и без размытия */
+/* слайд «Твоё любимое»: списки собраны в панели, а не висят отдельно */
+.panel{background:#1c1c30;border-radius:12px;padding:12px 18px;margin:10px 0;text-align:left;max-width:440px;margin-inline:auto}
+.panel>b{display:block;text-align:center;color:#aaa;font-size:13px;letter-spacing:.05em;margin-bottom:6px}
+.panel p{margin:5px 0}
 .bestcard{margin:12px 0;text-align:left}
 .bestcard .bbg-msg{width:100%;max-width:440px;margin:0 auto}
 .bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(15,15,26,.85),rgba(15,15,26,.35) 32%,transparent 58%)}
@@ -44,7 +48,7 @@ p{margin:6px 0}p span{color:#a78bfa;font-weight:700;margin-left:8px}
 p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .media{max-width:100%;border-radius:10px}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px}.bars i{flex:1;background:#a78bfa;border-radius:3px 3px 0 0;min-height:2px}
-blockquote{margin:12px 0;padding:10px 14px;background:#1c1c30;border-radius:10px;text-align:left}small{display:block;color:#888}
+blockquote{margin:12px 0;padding:10px 14px;background:#1c1c30;border-radius:10px;text-align:left}small{display:block;color:#888;overflow-wrap:anywhere} /* длинные имена каналов должны переноситься, а не вылезать */
 .graph{display:block;width:100%;max-width:none;height:520px;margin:8px auto 0;background:#141426;border-radius:12px;touch-action:none}
 .gpan{cursor:grab;user-select:none} /* граф «кто с кем» — его можно таскать */
 .ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden} /* резерв ровно на 2 строки инфо о ноде — hover с длинным ником не должен двигать вёрстку */

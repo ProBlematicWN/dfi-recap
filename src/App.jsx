@@ -163,7 +163,7 @@ function slides({me:u,global:g}){
   if(u?.n){
     s.push(<><h2>Твои сообщения</h2><div className="big">{u.n}</div><p>Ты #{u.rank} по активности на сервере</p><p>Вложений: {u.att} · упоминаний: {u.ment}</p></>)
     s.push(<><h2>Когда ты пишешь</h2><Bars a={u.hours}/><p>Пик — около {peak(u.hours)}:00 по твоему времени</p></>)
-    s.push(<><h2>Твоё любимое</h2><p>Каналы</p><List items={u.ch}/><p>Слова</p><List items={u.w}/></>)
+    s.push(<><h2>Твоё любимое</h2><div className="panel"><b>Каналы</b><List items={u.ch}/></div><div className="panel"><b>Слова</b><List items={u.w}/></div></>)
     s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<div className="bestcard"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts}/><small>{u.best.ch}</small></div>}{u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</>)
   }
   if(u?.voice)s.push(<><h2>Голосовые каналы</h2><div className="big">{fh(u.voice.h)}</div><p>Место #{u.voice.rank} · сессий: {u.voice.sessions}</p>{u.voice.top&&<p>Чаще всего: {u.voice.top}</p>}</>)
