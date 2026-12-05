@@ -36,7 +36,8 @@ function Av({src,n=28,title}){
 function UserChip({user,extra}){
   return <span className="chip"><Av src={user?.avatar} n={18} title={user?.name}/>{user?.name}{extra!=null&&<b>{extra}</b>}</span>
 }
-const GUILD='VUKOJEBINA IZ INTERNETOWYCH'
+import {SITE_TITLE, YEAR, TOP_LEFT} from './site.js'
+const GUILD=SITE_TITLE
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
 // штрихкод: полосы детерминированны из Discord ID (хэш строки → LCG), без random — один и тот же ID всегда один и тот же рисунок
 function Barcode({id}){
@@ -53,7 +54,7 @@ function Barcode({id}){
 // каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка — номер и штрихкод
 function Frame({n,total,me,period,children}){
   return <div className="frame">
-    <header className="f-top"><span>{GUILD}</span><span>{period}</span></header>
+    <header className="f-top"><span>{TOP_LEFT}</span><span>{period}</span></header>
     <div className="f-body">{children}</div>
     <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span><Barcode id={me?.id}/></footer>
   </div>
@@ -62,7 +63,7 @@ function Frame({n,total,me,period,children}){
 // экраны входа и приветствия: тот же каркас, что у слайдов (линии сверху/снизу, имя сайта в шапке)
 function Gate({error,me,children}){
   return <div className="gate">
-    <header className="f-top"><span>{GUILD}</span></header>
+    <header className="f-top"><span>{TOP_LEFT}</span></header>
     <div className="gate-mid">
       <div className="gate-in">{children}</div>
       <i className="gate-block" aria-hidden="true"/>
@@ -295,8 +296,8 @@ export default function App(){
   let body
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<Gate error={err} me={null}>
-    <h1 className="gate-h">Дискорд<br/>из Интернетов</h1>
-    {err?<p className="gate-sub">{ERR[err]||ERR.auth}</p>:<p className="gate-sub">Только для участников сервера</p>}
+    <h1 className="gate-h">Рекап<br/>{YEAR}</h1>
+    {err?<p className="gate-sub">{ERR[err]||ERR.auth}</p>:<p className="gate-sub">{SITE_TITLE}. Только для участников сервера</p>}
     <a className="btn gate-btn" href="/auth/login">Войти через Discord</a>
   </Gate>
   else if(!r)body=<Gate me={me}>
