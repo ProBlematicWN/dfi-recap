@@ -101,7 +101,7 @@ export function Graph({g}){
       {links.map((l,i)=>{const t=l.w/maxW,on=sel&&(l.source.id===sel||l.target.id===sel)
         return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
           strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
-          stroke="var(--ink)" strokeWidth={1+2.5*t}
+          stroke="var(--fg)" strokeWidth={1+2.5*t}
           opacity={sel?(on?Math.min(1,0.55+0.45*t):0.06):(0.2+0.5*t)}/>})}
       {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
@@ -109,7 +109,7 @@ export function Graph({g}){
         onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
         <image href={n.avatar} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
-        <circle r={n.r} fill="none" stroke={sel===n.id?'var(--pink)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
+        <circle r={n.r} fill="none" stroke={sel===n.id?'var(--accent)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
         <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
@@ -129,7 +129,7 @@ export function Tri({u,g}){
   return <svg className="graph" viewBox={`0 0 ${W} ${H}`}>
     {mine.map((m,i)=>{const a=-Math.PI/2+i*2.094,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a)
       return <g key={i}>
-        <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--ink)" strokeWidth={1.5+4.5*m.w/maxW} opacity={0.35+0.5*m.w/maxW}/>
+        <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--fg)" strokeWidth={1.5+4.5*m.w/maxW} opacity={0.35+0.5*m.w/maxW}/>
         <text className="gnum" x={(cx+x)/2} y={(cy+y)/2-8} textAnchor="middle">{m.w}</text>
         <defs><clipPath id={`tc${i}`}><circle r={30}/></clipPath></defs>
         <g transform={`translate(${x},${y})`}>
@@ -141,7 +141,7 @@ export function Tri({u,g}){
     <g transform={`translate(${cx},${cy})`}>
       <defs><clipPath id="tcme"><circle r={44}/></clipPath></defs>
       <image href={me.avatar} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>
-      <circle r={44} fill="none" stroke="var(--pink)" strokeWidth={2}/>
+      <circle r={44} fill="none" stroke="var(--accent)" strokeWidth={2}/>
       <text className="glabel" y={62} textAnchor="middle">{cut(u.name)} · ты</text>
     </g>
   </svg>
