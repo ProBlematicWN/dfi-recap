@@ -50,7 +50,7 @@ p{margin:6px 0}
 /* карточка сообщения — единственная «карточка» на сайте (дискорд-стиль), она же фон 1-го слайда */
 .bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:var(--ink);border-radius:14px;padding:12px}
 .av,.avq{flex:none;border-radius:50%;background:var(--lav)}
-.av{object-fit:cover;image-rendering:pixelated} /* дизеринг-аватарки — без сглаживания */
+.av{object-fit:cover}
 .bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--lav);object-fit:cover}
 .bbg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .bbg-nm{font-size:13px;font-weight:600;color:#f2f3f5;overflow:hidden;white-space:nowrap}

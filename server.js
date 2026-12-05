@@ -34,8 +34,6 @@ const auth=(req,res,next)=>{const s=unpack(cookies(req).s);if(!s)return res.stat
 app.get('/api/me',auth,(req,res)=>res.json(req.user))
 app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?DATA.users[q]||Object.values(DATA.users).find(u=>u.name&&u.name.toLowerCase()===String(q).toLowerCase())||null:DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
 app.get('/media/:id',auth,(req,res)=>{const m=MEDIA[req.params.id];if(!m)return res.status(404).end();res.sendFile(path.resolve('media',m.file))})
-// дизерингованные аватарки (tools/dither_avatars.py → avatars/<id>.png): только для залогиненных, строго из папки
-app.get('/avatar/:id.png',auth,(req,res)=>{if(!/^\d+$/.test(req.params.id))return res.status(404).end();const p=path.resolve('avatars',req.params.id+'.png');if(!p.startsWith(path.resolve('avatars')+path.sep))return res.status(404).end();res.set('Cache-Control','public,max-age=604800');res.sendFile(p,(e)=>{if(e)res.status(404).end()})})
 app.post('/auth/logout',(req,res)=>{setC(res,'s','',0);res.json({ok:1})})
 app.use(express.static('dist'))
 app.get('*',(q,r)=>r.sendFile(path.resolve('dist/index.html')))

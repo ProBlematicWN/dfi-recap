@@ -8,11 +8,8 @@ const peak=a=>local(a).indexOf(Math.max(...local(a)))
 const Bars=({a})=>{const l=local(a),m=Math.max(...l,1);return <div className="bars">{l.map((v,i)=><i key={i} title={`${i}:00 — ${v}`} style={{height:`${v/m*100}%`}}/>)}</div>}
 const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
-// дизерингованная аватарка из avatars/ (tools/dither_avatars.py); нет файла или ошибка — запасной квадрат
-const avsrc=id=>id?`/avatar/${id}.png`:null
-function Av({id,n=28,title}){
+function Av({src,n=28,title}){
   const[bad,setBad]=useState(false)
-  const src=avsrc(id)
   return !src||bad ? <i className="avq" title={title} style={{width:n,height:n}}/> :
     <img className="av" src={src} title={title} alt="" width={n} height={n} onError={()=>setBad(true)}/>
 }
@@ -51,7 +48,7 @@ export function Graph({g}){
     const used=new Set()
     for(const[a,b]of g.graph.e){if(ids.has(a)&&ids.has(b)){used.add(a);used.add(b)}}
     const maxN=Math.max(...g.graph.n.map(n=>n.n),1)
-    const nodes=g.graph.n.filter(n=>used.has(n.id)).map((n,i)=>({id:n.id,name:n.name,
+    const nodes=g.graph.n.filter(n=>used.has(n.id)).map((n,i)=>({id:n.id,name:n.name,avatar:n.avatar,
       r:14+Math.round(16*Math.sqrt(n.n/maxN)),x:Math.cos(i*2.4)*220,y:Math.sin(i*2.4)*220}))
     const links=g.graph.e.filter(([a,b])=>ids.has(a)&&ids.has(b)).map(([a,b,w])=>({source:a,target:b,w}))
     if(nodes.length){
@@ -76,7 +73,7 @@ export function Graph({g}){
     return s},[sel,links])
   if(!vb&&!silent.length)return null
   // все ноды без связей — только молчуны
-  if(!vb)return <div className="mute">{silent.map(n=><Av key={n.id} id={n.id} title={n.name}/>)}<span>молчуны</span></div>
+  if(!vb)return <div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>`${(l.source.id===sel?l.target:l.source).name} (${l.w})`):[]
@@ -111,13 +108,13 @@ export function Graph({g}){
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
         onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
-        <image href={avsrc(n.id)} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
+        <image href={n.avatar} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
         <circle r={n.r} fill="none" stroke={sel===n.id?'var(--pink)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
         <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
     <p className="ginfo">{s&&<><b>{s.name}</b> — связи: {top.join(', ')||'нет'}</>}</p>
-    {silent.length>0&&<div className="mute">{silent.map(n=><Av key={n.id} id={n.id} title={n.name}/>)}<span>молчуны</span></div>}
+    {silent.length>0&&<div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>}
   </>
 }
 
@@ -136,14 +133,14 @@ export function Tri({u,g}){
         <text className="gnum" x={(cx+x)/2} y={(cy+y)/2-8} textAnchor="middle">{m.w}</text>
         <defs><clipPath id={`tc${i}`}><circle r={30}/></clipPath></defs>
         <g transform={`translate(${x},${y})`}>
-          <image href={avsrc(m.p.id)} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>
+          <image href={m.p.avatar} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>
           <circle r={30} fill="none" stroke="var(--line)"/>
           <text className="glabel" y={48} textAnchor="middle">{cut(m.p.name)}</text>
         </g>
       </g>})}
     <g transform={`translate(${cx},${cy})`}>
       <defs><clipPath id="tcme"><circle r={44}/></clipPath></defs>
-      <image href={avsrc(me.id)} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>
+      <image href={me.avatar} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>
       <circle r={44} fill="none" stroke="var(--pink)" strokeWidth={2}/>
       <text className="glabel" y={62} textAnchor="middle">{cut(u.name)} · ты</text>
     </g>
@@ -153,7 +150,7 @@ export function Tri({u,g}){
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
 function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts}){
   return <div className="bbg-msg">
-    <Av id={me.id} n={40}/>
+    <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
       <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}</div>
       <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
@@ -224,7 +221,7 @@ function slides({me:u,global:g}){
     <div className="facts"><span>сообщений от <b>{g.members}</b> человек</span><span>реакций: <b>{g.rx}</b></span><span>в голосовых: <b>{fh(g.voice.h)}</b></span><span>пик онлайна: <b>{g.voice.peak}</b></span></div>
   </div></div>)
   s.push(<div className="hslide"><h2>Топ<br/>болтунов</h2><div className="hbody">
-    {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av id={t.id} title={t.name}/>{t.name}<span>{t.n.toLocaleString('ru')}</span></p>)}
+    {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{t.n.toLocaleString('ru')}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map(t=><p className="trow" key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
   s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
