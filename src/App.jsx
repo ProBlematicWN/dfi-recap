@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import{forceSimulation,forceLink,forceManyBody,forceCenter,forceCollide}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 const fh=n=>n>=1?`${n.toFixed(1)} ч`:`${Math.round(n*60)} мин`
@@ -13,6 +13,10 @@ const av128=u=>(u||'').replace(/([?&])size=\d+/,'$1size=128')
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
 export function Graph({g}){
   const[sel,setSel]=useState(null)
+  // пан/зум «как карта»: свой viewBox поверх базового, колёсик/щипок — зум к курсору, драг — сдвиг
+  const svgRef=useRef(null)
+  const[vw,setVw]=useState(null)
+  const drag=useRef(null)
   const{nodes,links,vb,silent}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
     const used=new Set()
@@ -46,8 +50,27 @@ export function Graph({g}){
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>`${(l.source.id===sel?l.target:l.source).name} (${l.w})`):[]
+  // зум колёсиком: wheel нужен non-passive, чтобы preventDefault не ронял прокрутку страницы
+  useEffect(()=>{const el=svgRef.current;if(!el||!vb)return
+    const wh=e=>{e.preventDefault();setVw(c=>{const b=c||vb,f=e.deltaY<0?0.85:1.18,w=Math.min(vb.w*2,Math.max(vb.w/6,b.w*f)),k=w/b.w
+      // курсор в единицах viewBox через CTM — якорь зума под курсором даже при letterbox
+      const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(el.getScreenCTM().inverse())
+      return{x0:pt.x-(pt.x-b.x0)*k,y0:pt.y-(pt.y-b.y0)*k,w,h:b.h*k}})}
+    el.addEventListener('wheel',wh,{passive:false})
+    return()=>el.removeEventListener('wheel',wh)},[vb])
+  // svg letterboxит viewBox (meet), поэтому экран px делим на масштаб из CTM — иначе скорость пана не равна скорости курсора.
+  // масштаб берём один раз при нажатии: CTM включает текущий viewBox, и пересчёт на каждом move дал бы петлю обратной связи
+  const pd=e=>{drag.current={x:e.clientX,y:e.clientY,s:svgRef.current.getScreenCTM().a,b:vw||vb,moved:false}}
+  const pm=e=>{const d=drag.current;if(!d)return
+    if(!d.moved&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<5)return
+    d.moved=true
+    // захват только после порога: иначе он перенаправит pointerup и тап по ноде перестанет выбирать
+    svgRef.current.setPointerCapture(e.pointerId)
+    setVw({x0:d.b.x0-(e.clientX-d.x)/d.s,y0:d.b.y0-(e.clientY-d.y)/d.s,w:d.b.w,h:d.b.h})}
   return <>
-    <svg className="graph" viewBox={`${vb.x0} ${vb.y0} ${vb.w} ${vb.h}`}>
+    <svg ref={svgRef} className="graph gpan" viewBox={`${(vw||vb).x0} ${(vw||vb).y0} ${(vw||vb).w} ${(vw||vb).h}`}
+      onPointerDown={pd} onPointerMove={pm} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}
+      onDoubleClick={()=>setVw(null)}>
       {links.map((l,i)=>{const t=l.w/maxW,on=sel&&(l.source.id===sel||l.target.id===sel)
         return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
           strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
@@ -56,7 +79,7 @@ export function Graph({g}){
       {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
-        onPointerUp={e=>e.pointerType!=='mouse'&&setSel(s=>s===n.id?null:n.id)}>
+        onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
         <circle r={n.r} fill="#5865f2"/>
         {n.avatar&&<image href={av128(n.avatar)} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>}
@@ -150,7 +173,7 @@ function slides({me:u,global:g}){
   s.push(<><h2>Когда оживает сервер</h2><Bars a={g.hours}/><p>Пик — около {peak(g.hours)}:00</p><List items={g.ch}/></>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
     s.push(<><h2>Твои 3 связи</h2><p>С кем вы чаще всего отвечаете друг другу (число на линии — ответы)</p><Tri u={u} g={g}/></>)
-  if(g.graph)s.push(<><h2>Кто с кем</h2><p>Ноды — участники, чем толще линия, тем чаще отвечают друг другу. Коснись ноды — подсветятся её связи</p><Graph g={g}/></>)
+  if(g.graph)s.push(<><h2>Кто с кем</h2><p>Ноды — участники, чем толще линия, тем чаще отвечают друг другу. Коснись ноды — подсветятся её связи. Перетаскивай и приближай, как карту (двойной клик — сброс)</p><Graph g={g}/></>)
   s.push(<><h2>Слова сервера</h2><List items={g.w}/><p>Спасибо, что ты здесь 💜</p></>)
   return s
 }
