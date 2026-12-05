@@ -107,6 +107,36 @@ export function Tri({u,g}){
   </svg>
 }
 
+// фон первого слайда: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
+// карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
+function BlurBg({top, me}){
+  if(!top?.length)return null
+  const n = top.length
+  return <div className="blurbg">
+    {top.map((t,i)=>{
+      const a = (i*137.5 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n
+      const s = n > 1 ? 1.1 - 0.3*i/(n-1) : 1 // самое популярное крупнее
+      const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
+      const st = {'--dx':`calc(${Math.cos(a).toFixed(3)} * min(46vw,640px))`, '--dy':`calc(${Math.sin(a).toFixed(3)} * min(40vh,460px))`,
+                  '--s':s, animationDelay:`${i*120}ms`}
+      return <div className="bbg-card" key={i} style={st}>
+        <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
+          <div className="bbg-msg">
+            {me.avatar?<img className="bbg-av" src={av128(me.avatar)}/>:<i className="bbg-av"/>}
+            <div className="bbg-body">
+              <b className="bbg-nm">{me.name}</b>
+              <div className="bbg-text" style={{'--cl':lines}}>{t.text}</div>
+              {t.att?.length ? <div className="bbg-atts">{t.att.slice(0,2).map((a,j)=><img key={j} src={`/media/${a.id}`} alt="" onError={e=>e.currentTarget.style.display='none'}/>)}</div> : null}
+              <span className="bbg-rx"><i style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][(i+t.rx)%4]}}/>{t.rx}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    })}
+    <div className="bbg-veil"/>
+  </div>
+}
+
 function slides({me:u,global:g}){
   const s=[]
   if(u?.n){
@@ -137,6 +167,6 @@ export default function App(){
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<><h1>Рекап сервера</h1>{err&&<p className="err">{err==='not_member'?'Этот сайт только для участников сервера.':'Не удалось войти, попробуй ещё раз.'}</p>}<a className="btn" href="/auth/login">Войти через Discord</a></>
   else if(!r)body=<><h1>Привет, {me.name}!</h1><button onClick={start}>Получить рекап</button><button className="link" onClick={out}>Выйти</button></>
-  else{const s=slides(r);body=<><div className="slide" key={i}>{s[i]}</div><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button><span>{i+1}/{s.length}</span>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
+  else{const s=slides(r);body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<div className="slide" key={i}>{s[i]}</div><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button><span>{i+1}/{s.length}</span>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

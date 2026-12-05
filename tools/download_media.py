@@ -18,6 +18,9 @@ def need():
     for u in json.load(open(RECAP))['users'].values():
         for a in (u.get('best') or {}).get('attachments', []):
             ids.add(a['id'])
+        for t in u.get('top', []): # медиа из фоновых скелетонов (top) тоже качаем
+            for a in t.get('att', []):
+                ids.add(a['id'])
     out = {}
     for f in glob.glob(str(ROOT / 'exports' / '*.json')):
         for m in json.load(open(f)).get('messages', []):

@@ -18,7 +18,7 @@ _names = sorted({s for m in msgs for x in (m['author'], *m.get('mentions', []))
                  for s in ((x.get('name') or '').strip(), (x.get('nickname') or '').strip()) if s}, key=len, reverse=True)
 MRE = re.compile(r'@(' + '|'.join(map(re.escape, _names)) + r')', re.I) if _names else None
 U = C.defaultdict(lambda: dict(name='', avatar='', n=0, att=0, ment=0, repl_in=0, rx_in=0, rx_out=0,
-                               hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None))
+                               hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None, cand=[]))
 G_h = [0]*24; G_ch = C.Counter(); G_w = C.Counter(); G_rx = 0
 for m in msgs:
     a = m['author']
@@ -38,6 +38,8 @@ for m in msgs:
         tot += r['count']
         for x in r.get('users', []): U[x['id']]['rx_out'] += 1
     u['rx_in'] += tot; G_rx += tot
+    # кандидаты в топ-«сообщений» для фона на первом слайде: метрики + id вложений (для превью медиа), текстов тут нет
+    if tot: u['cand'].append((tot, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
     if tot and (not u['best'] or tot > u['best']['rx']):
         u['best'] = {'rx': tot, 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
                     'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
@@ -57,8 +59,10 @@ vu = V['users']; vrank = {k: i+1 for i, k in enumerate(sorted(vu, key=lambda k: 
 top = lambda c, n: [[k, v] for k, v in c.most_common(n)]
 users = {}
 for k, u in U.items():
-    d = dict(name=u['name'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
-             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'])
+    d = dict(name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
+             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'],
+             # топ по реакциям для BlurBg: rx, длина текста, вложения [{id,name}] (пусто — нет). При равенстве — более свежее выше
+             top=[dict(rx=t, len=len(x), att=a, text=x[:80]) for t, x, a, _ in sorted(u['cand'], key=lambda c: (c[0], c[3]), reverse=True)[:8]])
     if k in vu:
         v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
     users[k] = d

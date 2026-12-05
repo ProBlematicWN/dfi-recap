@@ -7,8 +7,31 @@ h1,h2{margin:0 0 8px}
 .btn,button{background:#5865f2;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;cursor:pointer;text-decoration:none}
 button:disabled{opacity:.3}
 .link{background:none;color:#aaa}
-.slide{animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(12px)}}
-.nav{display:flex;justify-content:space-between;align-items:center}
+.slide{position:relative;animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(12px)}}
+.slide>*{position:relative;z-index:1}
+/* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
+.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bbg-card{position:absolute;left:50%;top:50%;will-change:transform,opacity;animation:bbg-in .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bbg-in{from{transform:translate(0,0) scale(.3);opacity:0}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}}
+.bbg-float{filter:blur(6px);opacity:.6;animation:bbg-float var(--dur,8s) ease-in-out var(--del,0s) infinite alternate}
+@keyframes bbg-float{to{transform:translate(8px,-9px)}}
+.bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:#262642;border-radius:14px;padding:12px}
+.bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:#5865f2;object-fit:cover}
+.bbg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.bbg-nm{font-size:13px;font-weight:600;color:#f2f3f5;overflow:hidden;white-space:nowrap}
+.bbg-text{font-size:13px;line-height:1.4;color:#dbdee1;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2)}
+.bbg-atts{display:flex;gap:8px}
+.bbg-atts img{flex:1;min-width:0;height:64px;object-fit:cover;border-radius:8px;background:#34345a}
+.bbg-rx{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:3px 9px;border-radius:7px;background:#2b2d31;border:1px solid #3f4147;font-size:11px;font-weight:600;color:#dbdee1}
+.bbg-rx i{width:11px;height:11px;border-radius:50%}
+/* мягкая тень по центру — текст слайда читается поверх карточек */
+.bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(15,15,26,.85),rgba(15,15,26,.35) 32%,transparent 58%)}
+@media (max-width:600px){.bbg-float{filter:blur(4px)}}
+@media (prefers-reduced-motion:reduce){
+  .bbg-card{animation:none;opacity:1;transform:translate(var(--dx),var(--dy)) scale(var(--s))}
+  .bbg-float{animation:none}
+}
+.nav{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center}
 p{margin:6px 0}p span{color:#a78bfa;font-weight:700;margin-left:8px}
 p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .media{max-width:100%;border-radius:10px}
