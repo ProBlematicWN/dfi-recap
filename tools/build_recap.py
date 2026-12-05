@@ -41,7 +41,8 @@ for m in msgs:
     # кандидаты в топ-«сообщений» для фона на первом слайде: метрики + id вложений (для превью медиа), текстов тут нет
     if tot: u['cand'].append((tot, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
     if tot and (not u['best'] or tot > u['best']['rx']):
-        u['best'] = {'rx': tot, 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
+        r0 = max(m['reactions'], key=lambda r: r['count']) # эмодзи самой частой реакции — покажем на карточке best
+        u['best'] = {'rx': tot, 'emoji': r0['emoji']['name'], 'emojiImg': r0['emoji']['imageUrl'], 'ts': m['timestamp'], 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
                     'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
 act = sorted([(k, u) for k, u in U.items() if u['n']], key=lambda x: -x[1]['n'])
 rank = {k: i+1 for i, (k, _) in enumerate(act)}

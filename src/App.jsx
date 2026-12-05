@@ -7,13 +7,6 @@ const local=a=>a.map((_,i)=>a[(i-off+24)%24])
 const peak=a=>local(a).indexOf(Math.max(...local(a)))
 const Bars=({a})=>{const l=local(a),m=Math.max(...l,1);return <div className="bars">{l.map((v,i)=><i key={i} title={`${i}:00 — ${v}`} style={{height:`${v/m*100}%`}}/>)}</div>}
 const List=({items})=>items.map(([k,v])=><p key={k}>{k}<span>{v}</span></p>)
-const IMG=['png','jpg','jpeg','gif','webp','bmp','svg'],VID=['mp4','webm','mov','ogv'],AUD=['mp3','wav','ogg','m4a','flac']
-function Media({a}){const e=(a.name.split('.').pop()||'').toLowerCase(),u='/media/'+a.id,hide=ev=>ev.currentTarget.remove()
- if(IMG.includes(e))return <img loading="lazy" src={u} alt={a.name} className="media" onError={hide}/>
- if(VID.includes(e))return <video controls src={u} className="media" onError={hide}/>
- if(AUD.includes(e))return <audio controls src={u}/>
- return <a href={u} download>📎 {a.name}</a>}
-
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
 const av128=u=>(u||'').replace(/([?&])size=\d+/,'$1size=128')
 
@@ -107,6 +100,19 @@ export function Tri({u,g}){
   </svg>
 }
 
+// одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
+function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts}){
+  return <div className="bbg-msg">
+    {me.avatar?<img className="bbg-av" src={av128(me.avatar)}/>:<i className="bbg-av"/>}
+    <div className="bbg-body">
+      <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}</div>
+      <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
+      {att?.length ? <div className="bbg-atts">{att.slice(0,2).map((a,j)=><a key={j} href={`/media/${a.id}`} target="_blank" rel="noreferrer"><img src={`/media/${a.id}`} alt={a.name} onError={e=>e.currentTarget.style.display='none'}/></a>)}</div> : null}
+      <span className="bbg-rx">{emojiImg?<img className="bbg-rximg" src={emojiImg} alt={emoji} title={emoji} loading="lazy"/>:emoji||<i style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][color%4]}}/>}{rx}</span>
+    </div>
+  </div>
+}
+
 // фон первого слайда: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
 // карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
 function BlurBg({top, me}){
@@ -121,15 +127,7 @@ function BlurBg({top, me}){
                   '--s':s, animationDelay:`${i*120}ms`}
       return <div className="bbg-card" key={i} style={st}>
         <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
-          <div className="bbg-msg">
-            {me.avatar?<img className="bbg-av" src={av128(me.avatar)}/>:<i className="bbg-av"/>}
-            <div className="bbg-body">
-              <b className="bbg-nm">{me.name}</b>
-              <div className="bbg-text" style={{'--cl':lines}}>{t.text}</div>
-              {t.att?.length ? <div className="bbg-atts">{t.att.slice(0,2).map((a,j)=><img key={j} src={`/media/${a.id}`} alt="" onError={e=>e.currentTarget.style.display='none'}/>)}</div> : null}
-              <span className="bbg-rx"><i style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][(i+t.rx)%4]}}/>{t.rx}</span>
-            </div>
-          </div>
+          <MsgCard me={me} text={t.text} rx={t.rx} att={t.att} cl={lines} color={i+t.rx}/>
         </div>
       </div>
     })}
@@ -143,7 +141,7 @@ function slides({me:u,global:g}){
     s.push(<><h2>Твои сообщения</h2><div className="big">{u.n}</div><p>Ты #{u.rank} по активности на сервере</p><p>Вложений: {u.att} · упоминаний: {u.ment}</p></>)
     s.push(<><h2>Когда ты пишешь</h2><Bars a={u.hours}/><p>Пик — около {peak(u.hours)}:00 по твоему времени</p></>)
     s.push(<><h2>Твоё любимое</h2><p>Каналы</p><List items={u.ch}/><p>Слова</p><List items={u.w}/></>)
-    s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<blockquote>«{u.best.text||'вложение'}»<small>{u.best.rx} реакций · {u.best.ch}</small></blockquote>}{u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}{u.best?.attachments?.map(a=><Media key={a.id} a={a}/>)}</>)
+    s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<div className="bestcard"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts}/><small>{u.best.ch}</small></div>}{u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</>)
   }
   if(u?.voice)s.push(<><h2>Голосовые каналы</h2><div className="big">{fh(u.voice.h)}</div><p>Место #{u.voice.rank} · сессий: {u.voice.sessions}</p>{u.voice.top&&<p>Чаще всего: {u.voice.top}</p>}</>)
   if(!s.length)s.push(<><h2>Тебя нет в статистике</h2><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></>)
