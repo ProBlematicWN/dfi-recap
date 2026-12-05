@@ -73,7 +73,7 @@ for k, u in U.items():
         tid = rp0[0][0]; tu = U.get(tid)
         if tu: rp_u = dict(id=tid, name=tu['name'], avatar=tu['avatar'])
     d = dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'], first_ts=u['first'],
-             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), rp_u=rp_u, best=u['best'],
+             hours=u['hours'], ch=top(u['ch'], 5), w=top(u['w'], 5), rp=top(u['rp'], 1), rp_u=rp_u, best=u['best'],
              # топ по реакциям для BlurBg: rx, длина текста, вложения [{id,name}] (пусто — нет). При равенстве — более свежее выше
              top=[dict(rx=t, len=len(x), att=a, text=x[:80]) for t, x, a, _ in sorted(u['cand'], key=lambda c: (c[0], c[3]), reverse=True)[:8]])
     if k in vu:

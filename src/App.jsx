@@ -27,6 +27,14 @@ function HoursChart({a,localShift}){
   </>
 }
 const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
+// «Твоё любимое»: топ-3, первая строка крупнее с розовым числом; clip — обрезать длинные слова
+const FavCol=({label,items,clip})=>{
+  const rows=(items||[]).slice(0,5)
+  return <div className="favcol"><p className="lbl">{label}</p>
+    {rows.map(([k,v],i)=><p key={k} className={'row'+(i===0?' fav-big':'')}>
+      <b>{clip&&k.length>14?k.slice(0,14)+'…':k}</b><span>{v.toLocaleString('ru')}</span></p>)}
+  </div>
+}
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
 function Av({src,n=28,title}){
   const[bad,setBad]=useState(false)
@@ -240,8 +248,8 @@ function slides({me:u,global:g}){
       <div className="facts"><span>активных часов: <b>{u.hours.filter(Boolean).length}</b> из 24</span>{u.first_ts&&<span>первое сообщение: <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></span>}</div>
     </div></div>)
     s.push(<div className="hslide"><h2>Твоё<br/>любимое</h2><div className="hbody two">
-      <div><p className="lbl">Каналы</p><List items={u.ch}/></div>
-      <div><p className="lbl">Слова</p><List items={u.w}/></div>
+      <FavCol label="Каналы" items={u.ch}/>
+      <FavCol label="Слова" items={u.w} clip/>
     </div></div>)
     s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
