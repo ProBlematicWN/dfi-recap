@@ -33,8 +33,8 @@ function Av({src,n=28,title}){
   return !src||bad ? <i className="avq" title={title} style={{width:n,height:n}}/> :
     <img className="av" src={src} title={title} alt="" width={n} height={n} onError={()=>setBad(true)}/>
 }
-function UserChip({user}){
-  return <span className="chip"><Av src={user?.avatar} n={18} title={user?.name}/>{user?.name}</span>
+function UserChip({user,extra}){
+  return <span className="chip"><Av src={user?.avatar} n={18} title={user?.name}/>{user?.name}{extra!=null&&<b>{extra}</b>}</span>
 }
 const GUILD='VUKOJEBINA IZ INTERNETOWYCH'
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
@@ -99,7 +99,7 @@ export function Graph({g}){
   if(!vb)return <div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
-    .map(l=>`${(l.source.id===sel?l.target:l.source).name} (${l.w})`):[]
+    .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
   // зум колёсиком: wheel нужен non-passive, чтобы preventDefault не ронял прокрутку страницы
   useEffect(()=>{const el=svgRef.current;if(!el||!vb)return
     const wh=e=>{e.preventDefault();setVw(c=>{const b=c||vb,f=e.deltaY<0?0.85:1.18,w=Math.min(vb.w*2,Math.max(vb.w/6,b.w*f)),k=w/b.w
@@ -136,7 +136,7 @@ export function Graph({g}){
         <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
-    <p className="ginfo">{s&&<><b>{s.name}</b> — связи: {top.join(', ')||'нет'}</>}</p>
+    <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
     {silent.length>0&&<div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>}
   </>
 }
