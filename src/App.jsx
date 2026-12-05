@@ -182,6 +182,12 @@ export default function App(){
   const[me,setMe]=useState(undefined),[r,setR]=useState(null),[i,setI]=useState(0)
   const q=new URLSearchParams(location.search),err=q.get('error'),as=q.get('as')
   useEffect(()=>{api('/api/me').then(setMe)},[])
+  // стрелки клавиатуры листают слайды, как кнопки ←/→
+  const ns=r?slides(r).length:0
+  useEffect(()=>{if(!ns)return
+    const kd=e=>{if(e.key==='ArrowLeft')setI(x=>Math.max(0,x-1));else if(e.key==='ArrowRight')setI(x=>Math.min(ns-1,x+1))}
+    window.addEventListener('keydown',kd)
+    return()=>window.removeEventListener('keydown',kd)},[ns])
   const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0)})
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
   let body
