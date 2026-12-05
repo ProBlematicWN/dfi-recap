@@ -66,8 +66,14 @@ vu = V['users']; vrank = {k: i+1 for i, k in enumerate(sorted(vu, key=lambda k: 
 top = lambda c, n: [[k, v] for k, v in c.most_common(n)]
 users = {}
 for k, u in U.items():
+    # аддитивно: кому чаще всего отвечал — id/аватар для UserChip; у rp остаётся только имя+число
+    rp0 = top(u['rpid'], 1)
+    rp_u = None
+    if rp0:
+        tid = rp0[0][0]; tu = U.get(tid)
+        if tu: rp_u = dict(id=tid, name=tu['name'], avatar=tu['avatar'])
     d = dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'], first_ts=u['first'],
-             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'],
+             hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), rp_u=rp_u, best=u['best'],
              # топ по реакциям для BlurBg: rx, длина текста, вложения [{id,name}] (пусто — нет). При равенстве — более свежее выше
              top=[dict(rx=t, len=len(x), att=a, text=x[:80]) for t, x, a, _ in sorted(u['cand'], key=lambda c: (c[0], c[3]), reverse=True)[:8]])
     if k in vu:
@@ -76,5 +82,5 @@ for k, u in U.items():
 g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), period={'from': G_first, 'to': G_last},
          top=[dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n']) for k, u in act[:5]],
          voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],
-                    top=[dict(name=v.get('name'), h=round(v['seconds']/3600, 1)) for v in sorted(vu.values(), key=lambda v: -v['seconds'])[:3]]))
+                    top=[dict(id=k, name=v.get('name'), h=round(v['seconds']/3600, 1), avatar=U[k]['avatar'] if k in U else '') for k, v in sorted(vu.items(), key=lambda kv: -kv[1]['seconds'])[:3]]))
 json.dump({'users': users, 'global': g}, sys.stdout, ensure_ascii=False)

@@ -33,6 +33,9 @@ function Av({src,n=28,title}){
   return !src||bad ? <i className="avq" title={title} style={{width:n,height:n}}/> :
     <img className="av" src={src} title={title} alt="" width={n} height={n} onError={()=>setBad(true)}/>
 }
+function UserChip({user}){
+  return <span className="chip"><Av src={user?.avatar} n={18} title={user?.name}/>{user?.name}</span>
+}
 const GUILD='VUKOJEBINA IZ INTERNETOWYCH'
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
 // штрихкод: полосы детерминированны из Discord ID (хэш строки → LCG), без random — один и тот же ID всегда один и тот же рисунок
@@ -226,7 +229,7 @@ function slides({me:u,global:g}){
       <div><p className="lbl">Слова</p><List items={u.w}/></div>
     </div></div>)
     s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
-      <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
+      <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
       {u.best&&<div className="bestcard"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts}/><small>{u.best.ch}</small></div>}
       {u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}
     </div></div>)
@@ -242,7 +245,7 @@ function slides({me:u,global:g}){
   </div></div>)
   s.push(<div className="hslide"><h2>Топ<br/>болтунов</h2><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{t.n.toLocaleString('ru')}</span></p>)}
-    {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map(t=><p className="trow" key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}
+    {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
   s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
     <HoursChart a={g.hours}/>
