@@ -100,9 +100,19 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .rk{flex:none;width:26px;font-weight:800;color:var(--accent)}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .hslide .big{font-size:clamp(48px,7vw,110px)}
-.bars{display:flex;align-items:flex-end;gap:3px;height:140px}
-.bars i{flex:1;background:var(--accent);min-height:2px}
-.bars i:hover{background:var(--soft)}
+/* график по часам (общий для «когда ты пишешь» и «когда оживает сервер»): подписи оси абсолютные, пик над столбцом */
+.hchart{position:relative;display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:26px}
+.hcol{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+.hcol i{width:100%;background:var(--fg);min-height:2px}
+.hcol i.pk{background:var(--accent)}
+.hcol:hover i{background:var(--soft)}
+.hpeak{position:absolute;top:-24px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.haxis{position:relative;height:22px}
+.haxis span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mute)}
+.haxis i{width:1px;height:5px;background:var(--line)}
+.hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg)}
+.hzone{margin:2px 0 0;font-size:12px;color:var(--mute)}
+@media (max-width:760px){.hchart{gap:1px}} /* зона нажатия у столбцов не уже ~14px на узких экранах */
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}
 small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:none}

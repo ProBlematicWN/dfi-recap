@@ -2,10 +2,30 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import{forceSimulation,forceLink,forceManyBody,forceCenter,forceCollide}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 const fh=n=>n>=1?`${n.toFixed(1)} ч`:`${Math.round(n*60)} мин`
-const off=Math.round(-new Date().getTimezoneOffset()/60)
+const tzMin=-new Date().getTimezoneOffset() // минуты восточнее UTC: +120 = UTC+2, +330 = UTC+5:30
+const off=Math.round(tzMin/60)
 const local=a=>a.map((_,i)=>a[(i-off+24)%24])
-const peak=a=>local(a).indexOf(Math.max(...local(a)))
-const Bars=({a})=>{const l=local(a),m=Math.max(...l,1);return <div className="bars">{l.map((v,i)=><i key={i} title={`${i}:00 — ${v}`} style={{height:`${v/m*100}%`}}/>)}</div>}
+const hh=i=>String(i).padStart(2,'0')
+// «UTC+2» / «UTC-10» / «UTC+5:30» — единый формат пояса; tzMin восточнее UTC → «+» при tzMin>=0
+const tzName='UTC'+(tzMin>=0?'+':'-')+Math.floor(Math.abs(tzMin)/60)+(Math.abs(tzMin)%60?':'+String(Math.abs(tzMin)%60).padStart(2,'0'):'')
+const msgWord=n=>n%10===1&&n%100!==1?'сообщение':'сообщений'
+// общий график по часам: localShift — сдвиг в местное время зрителя (личный слайд), false — UTC как есть (сервер)
+function HoursChart({a,localShift}){
+  const h=localShift?local(a):a
+  const mx=Math.max(...h) // все нули → mx=0, график жив, пика нет
+  const pk=mx>0?h.indexOf(mx):-1
+  const[sel,setSel]=useState(null)
+  const cur=sel??pk
+  return <>
+    <div className="hchart">
+      {pk>=0&&<span className="hpeak" style={{left:`${(pk+0.5)/24*100}%`,transform:pk<=2?'translateX(0)':pk>=21?'translateX(-100%)':'translateX(-50%)'}}>{hh(pk)}:00 · {mx}</span>}
+      {h.map((v,i)=><div className="hcol" key={i} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)} onClick={()=>setSel(i)}><i className={i===pk?'pk':''} style={{height:`${v/Math.max(mx,1)*100}%`}}/></div>)}
+    </div>
+    <div className="haxis">{[0,6,12,18,24].map(t=><span key={t} style={t===0?{left:0,transform:'translateX(0)'}:t===24?{left:'100%',transform:'translateX(-100%)'}:{left:`${t/24*100}%`}}><i/>{t}</span>)}</div>
+    <p className="hread">{cur==null?'нет сообщений':<>{hh(cur)}:00 — {h[cur]} {msgWord(h[cur])}</>}</p>
+    <p className="hzone">{localShift?`по твоему времени, ${tzName}`:'UTC'}</p>
+  </>
+}
 const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
 function Av({src,n=28,title}){
@@ -198,8 +218,8 @@ function slides({me:u,global:g}){
       </div>
     </div>)
     s.push(<div className="hslide"><h2>Когда<br/>ты пишешь</h2><div className="hbody">
-      <Bars a={u.hours}/>
-      <div className="facts"><span>пик — <b>{peak(u.hours)}:00</b> по твоему времени</span><span>активных часов: <b>{u.hours.filter(Boolean).length}</b> из 24</span>{u.first_ts&&<span>первое сообщение: <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></span>}</div>
+      <HoursChart a={u.hours} localShift/>
+      <div className="facts"><span>активных часов: <b>{u.hours.filter(Boolean).length}</b> из 24</span>{u.first_ts&&<span>первое сообщение: <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></span>}</div>
     </div></div>)
     s.push(<div className="hslide"><h2>Твоё<br/>любимое</h2><div className="hbody two">
       <div><p className="lbl">Каналы</p><List items={u.ch}/></div>
@@ -225,8 +245,7 @@ function slides({me:u,global:g}){
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map(t=><p className="trow" key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
   s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
-    <Bars a={g.hours}/>
-    <div className="facts"><span>пик — около <b>{peak(g.hours)}:00</b></span></div>
+    <HoursChart a={g.hours}/>
     <List items={g.ch}/>
   </div></div>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
