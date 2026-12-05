@@ -1,4 +1,4 @@
-// визуальная проверка: headless-скриншоты первого слайда на 375px и 1440px при top=0/1/8.
+// визуальная проверка: headless-скриншоты на 375px и 1440px — слайд 1 при top=0/1/8 плюс остальные слайды (top=8).
 // нужен поднятый стаб: node tools/visual_stub.mjs [ник]  → потом: node tools/visual_shot.mjs [ник]
 // скриншоты в /tmp/dfi-shots/, в консоль — число карточек и наличие горизонтального скролла
 import {chromium} from 'playwright-core'
@@ -18,6 +18,20 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     console.log(`${w}px case=${c}: карточек=${cards}, горизонт.скролл=${overflow}`)
     await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-case${c}.png`})
+    // остальные слайды: кликаем вправо и снимаем каждый (только при полном наборе карточек, чтобы не плодить файлы)
+    if (c === '8') {
+      for (let k = 1; k < 40; k++) {
+        const next = p.locator('.nav button').nth(1)
+        if (!await next.isVisible().catch(() => false)) break
+        const label = await next.textContent()
+        await next.click()
+        await p.waitForTimeout(120)
+        const ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+        if (ov) console.log(`${w}px слайд ${k + 2}: ГОРИЗОНТАЛЬНЫЙ СКРОЛЛ`)
+        await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-${String(k + 2).padStart(2, '0')}.png`})
+        if (label !== '→') break
+      }
+    }
     await p.close()
   }
 }

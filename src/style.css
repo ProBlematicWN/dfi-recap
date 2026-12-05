@@ -12,6 +12,15 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--ff)}
 main{min-height:100vh;max-width:1080px;margin:auto;padding:20px 20px 110px;display:grid;align-content:start;gap:16px}
 h1,h2{margin:0;font-weight:800;letter-spacing:-.03em;line-height:.95}
 h2{font-size:clamp(28px,6vw,64px)}
+/* обычный слайд: огромный заголовок слева, факт-блок справа (на мобильных — колонкой) */
+.hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:start;min-height:56vh}
+.hslide h2{font-size:clamp(40px,7.5vw,104px);letter-spacing:-.04em}
+.hbody{display:grid;align-content:start;gap:14px;min-width:0}
+.hbody.wide{grid-column:1/-1}
+.hbody.two{grid-template-columns:1fr 1fr;gap:0 28px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:12px;color:var(--mute);border-top:1px solid var(--line-soft);padding-top:10px}
+.facts b{color:var(--ink);font-weight:700}
+@media (max-width:760px){.hslide{grid-template-columns:1fr;min-height:auto}.hbody.two{grid-template-columns:1fr;gap:0}}
 p{margin:6px 0}
 /* каркас слайда: тонкая линия сверху с метаданными, низ — планка со штрихкодом и номером */
 .frame{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr auto;min-height:calc(100vh - 150px)}
@@ -41,7 +50,7 @@ p{margin:6px 0}
 /* карточка сообщения — единственная «карточка» на сайте (дискорд-стиль), она же фон 1-го слайда */
 .bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:var(--ink);border-radius:14px;padding:12px}
 .av,.avq{flex:none;border-radius:50%;background:var(--lav)}
-.av{object-fit:cover}
+.av{object-fit:cover;image-rendering:pixelated} /* дизеринг-аватарки — без сглаживания */
 .bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--lav);object-fit:cover}
 .bbg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .bbg-nm{font-size:13px;font-weight:600;color:#f2f3f5;overflow:hidden;white-space:nowrap}
@@ -86,14 +95,15 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .lbl{margin:18px 0 6px;font-size:12px;font-weight:700;color:var(--mute)}
 .row,.trow{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:1px solid var(--line-soft);padding:9px 2px;margin:0}
 .row span,.trow span{margin-left:auto}
-.rk{flex:none;width:26px;font-weight:800;color:var(--mute)}
+.rk{flex:none;width:26px;font-weight:800;color:var(--pink)}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9}
+.hslide .big{font-size:clamp(48px,7vw,110px)}
 .bars{display:flex;align-items:flex-end;gap:3px;height:140px}
 .bars i{flex:1;background:var(--ink);min-height:2px}
 .bars i:hover{background:var(--pink)}
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--ink);text-align:left}
 small{display:block;color:var(--mute);overflow-wrap:anywhere}
-.graph{display:block;width:100%;height:520px;margin:8px auto 0;background:transparent;touch-action:none}
+.graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:none}
 .gpan{cursor:grab;user-select:none}
 .ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden}
 .elink{animation:flow 1s linear infinite}

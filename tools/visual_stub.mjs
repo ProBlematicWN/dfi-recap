@@ -3,6 +3,7 @@
 // запуск: node tools/visual_stub.mjs [ник]  → сервер на :3210
 import express from 'express'
 import fs from 'fs'
+import path from 'path'
 const NAME = process.argv[2]
 const D = JSON.parse(fs.readFileSync('data/recap.json', 'utf-8'))
 const app = express()
@@ -22,5 +23,7 @@ app.get('/api/recap', (req, res) => {
 })
 const FAKE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140"><rect width="200" height="140" fill="#6655aa"/><circle cx="60" cy="70" r="40" fill="#aa88dd"/><rect x="110" y="40" width="70" height="60" rx="8" fill="#44ddaa"/></svg>'
 app.get('/media/:id', (req, res) => res.type('image/svg+xml').send(FAKE_SVG))
+// реальные дизерингованные аватарки, если они уже сгенерированы (tools/dither_avatars.py)
+app.get('/avatar/:id.png', (req, res) => res.sendFile(path.resolve('avatars', req.params.id + '.png'), e => e && res.status(404).end()))
 app.use(express.static('dist'))
 app.listen(3210, () => console.log('визуальный стаб на :3210'))
