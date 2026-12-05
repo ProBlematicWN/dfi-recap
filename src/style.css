@@ -7,7 +7,8 @@ h1,h2{margin:0 0 8px}
 .btn,button{background:#5865f2;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;cursor:pointer;text-decoration:none}
 button:disabled{opacity:.3}
 .link{background:none;color:#aaa}
-.slide{position:relative;animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(12px)}}
+/* каждый слайд — панель-карточка, контент не разлетается по экрану */
+.slide{position:relative;animation:in .4s;background:#1c1c30;border-radius:16px;padding:20px 18px;margin:0 auto;width:100%}@keyframes in{from{opacity:0;transform:translateY(12px)}}
 .slide>*{position:relative;z-index:1}
 /* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
 .blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -30,10 +31,6 @@ button:disabled{opacity:.3}
 .bbg-rx i{width:11px;height:11px;border-radius:50%}
 /* мягкая тень по центру — текст слайда читается поверх карточек */
 /* 4-й слайд: та же карточка сообщения, но в полный размер и без размытия */
-/* слайд «Твоё любимое»: списки собраны в панели, а не висят отдельно */
-.panel{background:#1c1c30;border-radius:12px;padding:12px 18px;margin:10px 0;text-align:left;max-width:440px;margin-inline:auto}
-.panel>b{display:block;text-align:center;color:#aaa;font-size:13px;letter-spacing:.05em;margin-bottom:6px}
-.panel p{margin:5px 0}
 .bestcard{margin:12px 0;text-align:left}
 .bestcard .bbg-msg{width:100%;max-width:440px;margin:0 auto}
 .bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(15,15,26,.85),rgba(15,15,26,.35) 32%,transparent 58%)}
