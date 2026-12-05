@@ -172,11 +172,11 @@ export function Tri({u,g}){
 }
 
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
-function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts}){
+function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts,ch}){
   return <div className="bbg-msg">
     <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
-      <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}</div>
+      <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{ts&&new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}{ch&&<span className="bbg-ch">{ch}</span>}</div>
       <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
       {att?.length ? <div className="bbg-atts">{att.slice(0,2).map((a,j)=><a key={j} href={`/media/${a.id}`} target="_blank" rel="noreferrer"><img src={`/media/${a.id}`} alt={a.name} onError={e=>e.currentTarget.style.display='none'}/></a>)}</div> : null}
       <span className="bbg-rx">{emojiImg?<img className="bbg-rximg" src={emojiImg} alt={emoji} title={emoji} loading="lazy"/>:emoji||<i style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][color%4]}}/>}{rx}</span>
@@ -231,8 +231,7 @@ function slides({me:u,global:g}){
     </div></div>)
     s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
-      {u.best&&<div className="bestcard"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts}/><small>{u.best.ch}</small></div>}
-      {u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}
+      {u.best&&<div className="bestcard"><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></div>}
     </div></div>)
   }
   if(u?.voice)s.push(<div className="hslide"><h2>Твой<br/>войс</h2><div className="hbody">
