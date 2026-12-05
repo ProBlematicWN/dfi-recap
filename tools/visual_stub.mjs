@@ -7,10 +7,13 @@ const NAME = process.argv[2]
 const D = JSON.parse(fs.readFileSync('data/recap.json', 'utf-8'))
 const app = express()
 let CASE = null
-app.get('/api/me', (req, res) => res.json({id: 'u1', name: NAME || 'тест', avatar: '/media/av'}))
+app.get('/api/me', (req, res) => res.json({id: Object.keys(D.users)[0], name: NAME || 'тест', avatar: '/media/av'}))
 app.get('/setcase/:c', (req, res) => { CASE = req.params.c; res.send('ok') })
 app.get('/api/recap', (req, res) => {
-  const u = Object.values(D.users).find(x => !NAME || x.name === NAME) || Object.values(D.users).find(x => x.top?.length)
+  // как на проде: ?as= — id или имя (lower), иначе ник из argv
+  const as = req.query.as
+  let u = as ? (D.users[as] || Object.values(D.users).find(x => x.name?.toLowerCase() === String(as).toLowerCase())) : null
+  u = u || Object.values(D.users).find(x => !NAME || x.name === NAME) || Object.values(D.users).find(x => x.top?.length)
   const me = {...u}
   if (CASE === '0') me.top = []
   else if (CASE === '1') me.top = me.top.slice(0, 1)

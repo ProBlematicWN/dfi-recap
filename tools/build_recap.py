@@ -18,10 +18,16 @@ _names = sorted({s for m in msgs for x in (m['author'], *m.get('mentions', []))
                  for s in ((x.get('name') or '').strip(), (x.get('nickname') or '').strip()) if s}, key=len, reverse=True)
 MRE = re.compile(r'@(' + '|'.join(map(re.escape, _names)) + r')', re.I) if _names else None
 U = C.defaultdict(lambda: dict(name='', avatar='', n=0, att=0, ment=0, repl_in=0, rx_in=0, rx_out=0,
-                               hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None, cand=[]))
+                               hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None, cand=[], first=None))
 G_h = [0]*24; G_ch = C.Counter(); G_w = C.Counter(); G_rx = 0
+G_first = G_last = None
 for m in msgs:
     a = m['author']
+    ts = m['timestamp']
+    G_first = ts if G_first is None or ts < G_first else G_first
+    G_last = ts if G_last is None or ts > G_last else G_last
+    u = U[a['id']]
+    if u['first'] is None or ts < u['first']: u['first'] = ts
     if a.get('isBot') or m['type'] not in ('Default', 'Reply'): continue
     u = U[a['id']]; u['name'] = nm(a); u['avatar'] = a.get('avatarUrl', ''); u['n'] += 1; u['ch'][m['_ch']] += 1
     hr = int(m['timestamp'][11:13]); u['hours'][hr] += 1; G_h[hr] += 1; G_ch[m['_ch']] += 1
@@ -60,15 +66,15 @@ vu = V['users']; vrank = {k: i+1 for i, k in enumerate(sorted(vu, key=lambda k: 
 top = lambda c, n: [[k, v] for k, v in c.most_common(n)]
 users = {}
 for k, u in U.items():
-    d = dict(name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'],
+    d = dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'], first_ts=u['first'],
              hours=u['hours'], ch=top(u['ch'], 3), w=top(u['w'], 5), rp=top(u['rp'], 1), best=u['best'],
              # топ по реакциям для BlurBg: rx, длина текста, вложения [{id,name}] (пусто — нет). При равенстве — более свежее выше
              top=[dict(rx=t, len=len(x), att=a, text=x[:80]) for t, x, a, _ in sorted(u['cand'], key=lambda c: (c[0], c[3]), reverse=True)[:8]])
     if k in vu:
         v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
     users[k] = d
-g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8),
-         top=[dict(name=u['name'], avatar=u['avatar'], n=u['n']) for _, u in act[:5]],
+g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), period={'from': G_first, 'to': G_last},
+         top=[dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n']) for k, u in act[:5]],
          voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],
                     top=[dict(name=v.get('name'), h=round(v['seconds']/3600, 1)) for v in sorted(vu.values(), key=lambda v: -v['seconds'])[:3]]))
 json.dump({'users': users, 'global': g}, sys.stdout, ensure_ascii=False)

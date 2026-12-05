@@ -12,7 +12,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     const p = await b.newPage({viewport: {width: w, height: h}})
     await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || 'fijiwj')}`)
     await p.click('button:has-text("Получить рекап")')
-    await p.waitForSelector('.slide')
+    await p.waitForSelector('.frame')
     await p.waitForTimeout(2200)
     const cards = await p.locator('.bbg-card').count()
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)

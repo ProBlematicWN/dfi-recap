@@ -6,9 +6,36 @@ const off=Math.round(-new Date().getTimezoneOffset()/60)
 const local=a=>a.map((_,i)=>a[(i-off+24)%24])
 const peak=a=>local(a).indexOf(Math.max(...local(a)))
 const Bars=({a})=>{const l=local(a),m=Math.max(...l,1);return <div className="bars">{l.map((v,i)=><i key={i} title={`${i}:00 — ${v}`} style={{height:`${v/m*100}%`}}/>)}</div>}
-const List=({items})=>items.map(([k,v])=><p key={k}>{k}<span>{v}</span></p>)
+const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
-const av128=u=>(u||'').replace(/([?&])size=\d+/,'$1size=128')
+// оригинальная аватарка с CDN; не загрузилась — запасной квадрат
+function Av({src,n=28,title}){
+  const[bad,setBad]=useState(!src)
+  return bad ? <i className="avq" title={title} style={{width:n,height:n}}/> :
+    <img className="av" src={src} title={title} alt="" width={n} height={n} onError={()=>setBad(true)}/>
+}
+const GUILD='VUKOJEBINA IZ INTERNETOWYCH'
+const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
+// штрихкод: полосы детерминированны из Discord ID (хэш строки → LCG), без random — один и тот же ID всегда один и тот же рисунок
+function Barcode({id}){
+  const b=useMemo(()=>{
+    let s=7
+    for(const c of String(id||'0'))s=(s*31+c.charCodeAt(0))>>>0
+    const r=()=>(s=(s*1664525+1013904223)>>>0)/4294967296
+    const bars=[];let x=0
+    while(x<110){const w=1+(r()*2|0);if(r()>.42)bars.push([x,w]);x+=w+1+(r()*2|0)}
+    return{bars,w:x}
+  },[id])
+  return <svg className="barcode" viewBox={`0 0 ${b.w} 24`} aria-hidden="true">{b.bars.map(([x,w],k)=><rect key={k} x={x} width={w} height={24} fill="currentColor"/>)}</svg>
+}
+// каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка — номер и штрихкод
+function Frame({n,total,me,period,children}){
+  return <div className="frame">
+    <header className="f-top"><span>{GUILD}</span><span>{period}</span></header>
+    <div className="f-body">{children}</div>
+    <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span><Barcode id={me?.id}/></footer>
+  </div>
+}
 
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
 export function Graph({g}){
@@ -46,7 +73,7 @@ export function Graph({g}){
     return s},[sel,links])
   if(!vb&&!silent.length)return null
   // все ноды без связей — только молчуны
-  if(!vb)return <div className="mute">{silent.map(n=><img key={n.id} src={av128(n.avatar)} title={n.name}/>)}<span>молчуны</span></div>
+  if(!vb)return <div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>`${(l.source.id===sel?l.target:l.source).name} (${l.w})`):[]
@@ -81,14 +108,14 @@ export function Graph({g}){
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
         onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={n.r}/></clipPath></defs>
-        <circle r={n.r} fill="#5865f2"/>
-        {n.avatar&&<image href={av128(n.avatar)} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>}
+        <circle r={n.r} fill="var(--lav)"/>
+        <image href={n.avatar} x={-n.r} y={-n.r} width={2*n.r} height={2*n.r} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
         <circle r={n.r} fill="none" stroke={sel===n.id?'#a78bfa':'rgba(255,255,255,.4)'} strokeWidth={sel===n.id?2.5:1}/>
         <text className="glabel" y={n.r+15} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
     <p className="ginfo">{s&&<><b>{s.name}</b> — связи: {top.join(', ')||'нет'}</>}</p>
-    {silent.length>0&&<div className="mute">{silent.map(n=><img key={n.id} src={av128(n.avatar)} title={n.name}/>)}<span>молчуны</span></div>}
+    {silent.length>0&&<div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>}
   </>
 }
 
@@ -107,16 +134,16 @@ export function Tri({u,g}){
         <text className="gnum" x={(cx+x)/2} y={(cy+y)/2-8} textAnchor="middle">{m.w}</text>
         <defs><clipPath id={`tc${i}`}><circle r={30}/></clipPath></defs>
         <g transform={`translate(${x},${y})`}>
-          <circle r={30} fill="#5865f2"/>
-          {m.p.avatar&&<image href={av128(m.p.avatar)} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>}
+          <circle r={30} fill="var(--lav)"/>
+          <image href={m.p.avatar} x={-30} y={-30} width={60} height={60} clipPath={`url(#tc${i})`} preserveAspectRatio="xMidYMid slice"/>
           <circle r={30} fill="none" stroke="rgba(255,255,255,.4)"/>
           <text className="glabel" y={48} textAnchor="middle">{cut(m.p.name)}</text>
         </g>
       </g>})}
     <g transform={`translate(${cx},${cy})`}>
       <defs><clipPath id="tcme"><circle r={44}/></clipPath></defs>
-      <circle r={44} fill="#5865f2"/>
-      {me.avatar&&<image href={av128(me.avatar)} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>}
+      <circle r={44} fill="var(--lav)"/>
+      <image href={me.avatar} x={-44} y={-44} width={88} height={88} clipPath="url(#tcme)" preserveAspectRatio="xMidYMid slice"/>
       <circle r={44} fill="none" stroke="#a78bfa" strokeWidth={2}/>
       <text className="glabel" y={62} textAnchor="middle">{cut(u.name)} · ты</text>
     </g>
@@ -126,7 +153,7 @@ export function Tri({u,g}){
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
 function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts}){
   return <div className="bbg-msg">
-    {me.avatar?<img className="bbg-av" src={av128(me.avatar)}/>:<i className="bbg-av"/>}
+    <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
       <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}</div>
       <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
@@ -161,15 +188,26 @@ function BlurBg({top, me}){
 function slides({me:u,global:g}){
   const s=[]
   if(u?.n){
-    s.push(<><h2>Твои сообщения</h2><div className="big">{u.n}</div><p>Ты #{u.rank} по активности на сервере</p><p>Вложений: {u.att} · упоминаний: {u.ment}</p></>)
+    s.push(<div className="s1">
+      <i className="s1-block" aria-hidden="true"/>
+      <div className="s1-main">
+        <div className="s1-num">{u.n.toLocaleString('ru')}</div>
+        <div className="s1-sub">сообщений<br/>за период</div>
+      </div>
+      <div className="s1-facts">
+        <span><b>#{u.rank}</b> по активности</span>
+        <span><b>{u.att}</b> вложений · <b>{u.ment}</b> упоминаний</span>
+        {u.first_ts&&<span>первое сообщение — <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b></span>}
+      </div>
+    </div>)
     s.push(<><h2>Когда ты пишешь</h2><Bars a={u.hours}/><p>Пик — около {peak(u.hours)}:00 по твоему времени</p></>)
-    s.push(<><h2>Твоё любимое</h2><p>Каналы</p><List items={u.ch}/><p>Слова</p><List items={u.w}/></>)
+    s.push(<><h2>Твоё любимое</h2><p className="lbl">Каналы</p><List items={u.ch}/><p className="lbl">Слова</p><List items={u.w}/></>)
     s.push(<><h2>Общение</h2>{u.rp[0]&&<p>Чаще всего отвечаешь: <b>{u.rp[0][0]}</b> ({u.rp[0][1]})</p>}<p>Ответов тебе: {u.repl_in}</p><p>Реакций получено: {u.rx_in} · поставлено: {u.rx_out}</p>{u.best&&<div className="bestcard"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts}/><small>{u.best.ch}</small></div>}{u.best&&<a className="btn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</>)
   }
   if(u?.voice)s.push(<><h2>Голосовые каналы</h2><div className="big">{fh(u.voice.h)}</div><p>Место #{u.voice.rank} · сессий: {u.voice.sessions}</p>{u.voice.top&&<p>Чаще всего: {u.voice.top}</p>}</>)
   if(!s.length)s.push(<><h2>Тебя нет в статистике</h2><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></>)
   s.push(<><h2>Сервер в цифрах</h2><div className="big">{g.n}</div><p>сообщений от {g.members} человек · реакций: {g.rx}</p><p>В голосовых: {fh(g.voice.h)} · пик онлайна: {g.voice.peak}</p></>)
-  s.push(<><h2>Топ болтунов</h2>{g.top.map((t,i)=><p key={i}>{i+1}. <img src={t.avatar}/> {t.name}<span>{t.n}</span></p>)}{g.voice.top.length>0&&<><p>В войсе</p>{g.voice.top.map(t=><p key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}</>)
+  s.push(<><h2>Топ болтунов</h2>{g.top.map((t,i)=><p className="trow" key={i}><b className={`rk${i<3?' t'+(i+1):''}`}>{i+1}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{t.n}</span></p>)}{g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map(t=><p className="trow" key={t.name}>{t.name}<span>{fh(t.h)}</span></p>)}</>}</>)
   s.push(<><h2>Когда оживает сервер</h2><Bars a={g.hours}/><p>Пик — около {peak(g.hours)}:00</p><List items={g.ch}/></>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
     s.push(<><h2>Твои 3 связи</h2><p>С кем вы чаще всего отвечаете друг другу (число на линии — ответы)</p><Tri u={u} g={g}/></>)
@@ -194,6 +232,7 @@ export default function App(){
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<><h1>Рекап сервера</h1>{err&&<p className="err">{err==='not_member'?'Этот сайт только для участников сервера.':'Не удалось войти, попробуй ещё раз.'}</p>}<a className="btn" href="/auth/login">Войти через Discord</a></>
   else if(!r)body=<><h1>Привет, {me.name}!</h1><button onClick={start}>Получить рекап</button><button className="link" onClick={out}>Выйти</button></>
-  else{const s=slides(r);body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<div className="slide" key={i}>{s[i]}</div><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button><span>{i+1}/{s.length}</span>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
+  else{const s=slides(r),p=r.global?.period
+    body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<Frame n={i+1} total={s.length} me={r.me} period={p?`${dmy(p.from)}–${dmy(p.to)}`:''} key={i}>{s[i]}</Frame><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

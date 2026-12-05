@@ -1,23 +1,48 @@
-:root{color-scheme:dark}
+/* палитра — единственное место, откуда берутся цвета (свисс-постер по refs/reference-poster.png) */
+:root{
+  color-scheme:light;
+  --paper:#FAF9F6;--ink:#0E1445;--pink:#EA1E63;--lav:#C9D0F2;--mute:#5A6089;
+  --line:rgba(14,20,69,.4);--line-soft:rgba(14,20,69,.14);
+  --ff:'Inter Tight',system-ui,'Segoe UI',sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#0f0f1a;color:#eee;font:16px system-ui,sans-serif}
-main{min-height:100vh;display:grid;align-content:center;gap:16px;padding:24px;padding-bottom:96px;text-align:center;max-width:640px;margin:auto}
-h1,h2{margin:0 0 8px}
-.big{font-size:72px;font-weight:800;color:#a78bfa}
-.btn,button{background:#5865f2;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;cursor:pointer;text-decoration:none}
-button:disabled{opacity:.3}
-.link{background:none;color:#aaa}
-/* каждый слайд — панель-карточка, контент не разлетается по экрану */
-.slide{position:relative;animation:in .4s;background:#1c1c30;border-radius:16px;padding:20px 18px;margin:0 auto;width:100%}@keyframes in{from{opacity:0;transform:translateY(12px)}}
-.slide>*{position:relative;z-index:1}
+html{overflow-x:clip} /* розовый блок намеренно торчит за край — клипаем, но без скролла */
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--ff)}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+main{min-height:100vh;max-width:1080px;margin:auto;padding:20px 20px 110px;display:grid;align-content:start;gap:16px}
+h1,h2{margin:0;font-weight:800;letter-spacing:-.03em;line-height:.95}
+h2{font-size:clamp(28px,6vw,64px)}
+p{margin:6px 0}
+/* каркас слайда: тонкая линия сверху с метаданными, низ — планка со штрихкодом и номером */
+.frame{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr auto;min-height:calc(100vh - 150px)}
+.f-top,.f-bot{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--mute)}
+.f-top{border-top:1px solid var(--ink);border-bottom:1px solid var(--line-soft);padding:8px 2px}
+.f-bot{border-top:1px solid var(--ink);padding:10px 2px 0}
+.f-num{font-weight:700;font-size:12px;color:var(--ink)}
+.f-body{padding:28px 0}
+.barcode{height:32px;width:auto;color:var(--ink);display:block}
+/* слайд 1: число во весь экран, розовый блок позади */
+.s1{position:relative;display:grid;gap:clamp(16px,3vh,32px);align-content:center;min-height:56vh;overflow-x:clip} /* блок торчит вправо до края экрана, дальше — клип без скролла */
+.s1-block{position:absolute;top:4%;right:-6%;width:min(58%,580px);height:62%;background:var(--pink);z-index:0}
+/* мягкая бумажная подложка под числом и подписью — карточки фона не мешают читать */
+.s1-main{position:relative;z-index:1;background:radial-gradient(ellipse 80% 70% at 35% 50%,rgba(250,249,246,.94),rgba(250,249,246,.55) 55%,transparent 78%)}
+.s1-num{font-weight:800;font-size:clamp(76px,35vw,248px);line-height:.85;letter-spacing:-.04em;overflow-wrap:anywhere}
+.s1-sub{font-weight:700;font-size:clamp(15px,2.2vw,26px);letter-spacing:-.02em;margin:10px 0 0}
+.s1-facts{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:12px;color:var(--mute);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:auto}
+.s1-facts b{color:var(--ink);font-weight:700}
+@media (max-width:600px){.s1-block{width:74%;height:46%;right:-10%}}
 /* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
+/* фоновые карточки на весь экран, самый нижний слой — всё остальное выше */
 .blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .bbg-card{position:absolute;left:50%;top:50%;will-change:transform,opacity;animation:bbg-in .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes bbg-in{from{transform:translate(0,0) scale(.3);opacity:0}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}}
 .bbg-float{filter:blur(6px);opacity:.6;animation:bbg-float var(--dur,8s) ease-in-out var(--del,0s) infinite alternate}
 @keyframes bbg-float{to{transform:translate(8px,-9px)}}
-.bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:#262642;border-radius:14px;padding:12px}
-.bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:#5865f2;object-fit:cover}
+/* карточка сообщения — единственная «карточка» на сайте (дискорд-стиль), она же фон 1-го слайда */
+.bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:var(--ink);border-radius:14px;padding:12px}
+.av,.avq{flex:none;border-radius:50%;background:var(--lav)}
+.av{object-fit:cover}
+.bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--lav);object-fit:cover}
 .bbg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .bbg-nm{font-size:13px;font-weight:600;color:#f2f3f5;overflow:hidden;white-space:nowrap}
 .bbg-text{font-size:13px;line-height:1.4;color:#dbdee1;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2)}
@@ -29,31 +54,53 @@ button:disabled{opacity:.3}
 .bbg-rximg{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px}
 .bbg-rx{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:3px 9px;border-radius:7px;background:#2b2d31;border:1px solid #3f4147;font-size:11px;font-weight:600;color:#dbdee1}
 .bbg-rx i{width:11px;height:11px;border-radius:50%}
-/* мягкая тень по центру — текст слайда читается поверх карточек */
-/* 4-й слайд: та же карточка сообщения, но в полный размер и без размытия */
 .bestcard{margin:12px 0;text-align:left}
-.bestcard .bbg-msg{width:100%;max-width:440px;margin:0 auto}
-.bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(15,15,26,.85),rgba(15,15,26,.35) 32%,transparent 58%)}
+.bestcard .bbg-msg{width:100%;max-width:440px;margin:0 auto;border:1px solid var(--line)}
+/* мягкая вуаль по центру — текст слайда читается поверх карточек */
+.bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(250,249,246,.92),rgba(250,249,246,.5) 34%,transparent 62%)}
+/* карточки фона — лавандовый скелет в multiply, ниже opacity, чтобы не спорить с числом */
+.blurbg .bbg-float{background:var(--lav);opacity:.5;mix-blend-mode:multiply}
+.blurbg .bbg-msg{background:transparent;box-shadow:none;border:1px solid var(--line-soft)}
+.blurbg .bbg-nm{color:var(--ink)}
+.blurbg .bbg-text{color:var(--ink);opacity:.72}
+.blurbg .bbg-ts{color:var(--mute)}
+.blurbg .bbg-rx{background:transparent;border:1px solid var(--line-soft);color:var(--ink)}
+.blurbg .bbg-av{background:var(--paper)}
 @media (max-width:600px){.bbg-float{filter:blur(4px)}}
 @media (prefers-reduced-motion:reduce){
   .bbg-card{animation:none;opacity:1;transform:translate(var(--dx),var(--dy)) scale(var(--s))}
   .bbg-float{animation:none}
+  .elink{animation:none}
 }
-/* навигация прижата к низу экрана — не прыгает вместе с высотой контента слайда */
-.nav{position:fixed;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:min(592px,calc(100vw - 48px));display:flex;justify-content:space-between;align-items:center}
-p{margin:6px 0}p span{color:#a78bfa;font-weight:700;margin-left:8px}
+/* навигация прижата к низу экрана; номер слайда живёт в планке фрейма, здесь его нет */
+.nav{position:fixed;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:min(1040px,calc(100vw - 48px));display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav button{min-width:44px;height:44px;padding:0 16px;background:var(--paper);border:1px solid var(--line);font-size:17px;display:grid;place-items:center}
+.btn,button{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:10px 18px;font:700 14px var(--ff);cursor:pointer;text-decoration:none;transition:background .12s,color .12s}
+button:hover:not(:disabled),.btn:hover{background:var(--ink);color:var(--paper)}
+button:active:not(:disabled),.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.35}
+.link{border:0;color:var(--mute)}
+.link:hover{background:none;color:var(--ink);text-decoration:underline}
+p span{margin-left:8px;font-weight:700;color:var(--ink);white-space:nowrap}
 p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
-.media{max-width:100%;border-radius:10px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:140px}.bars i{flex:1;background:#a78bfa;border-radius:3px 3px 0 0;min-height:2px}
-blockquote{margin:12px 0;padding:10px 14px;background:#1c1c30;border-radius:10px;text-align:left}small{display:block;color:#888;overflow-wrap:anywhere} /* длинные имена каналов должны переноситься, а не вылезать */
-.graph{display:block;width:100%;max-width:none;height:520px;margin:8px auto 0;background:#141426;border-radius:12px;touch-action:none}
-.gpan{cursor:grab;user-select:none} /* граф «кто с кем» — его можно таскать */
-.ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden} /* резерв ровно на 2 строки инфо о ноде — hover с длинным ником не должен двигать вёрстку */
+.lbl{margin:18px 0 6px;font-size:12px;font-weight:700;color:var(--mute)}
+.row,.trow{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:1px solid var(--line-soft);padding:9px 2px;margin:0}
+.row span,.trow span{margin-left:auto}
+.rk{flex:none;width:26px;font-weight:800;color:var(--mute)}
+.big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px}
+.bars i{flex:1;background:var(--ink);min-height:2px}
+.bars i:hover{background:var(--pink)}
+blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--ink);text-align:left}
+small{display:block;color:var(--mute);overflow-wrap:anywhere}
+.graph{display:block;width:100%;height:520px;margin:8px auto 0;background:transparent;touch-action:none}
+.gpan{cursor:grab;user-select:none}
+.ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden}
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
-.glabel{font:600 13px system-ui,sans-serif;fill:#eee;paint-order:stroke;stroke:#0f0f1a;stroke-width:3px}
-.gnum{font:700 13px system-ui,sans-serif;fill:#a78bfa;paint-order:stroke;stroke:#0f0f1a;stroke-width:3px}
-.mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:13px;color:#888}
+.glabel{font:600 12px var(--ff);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.gnum{font:700 12px var(--ff);fill:var(--pink);paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px;color:var(--mute)}
 .mute img{width:24px;height:24px;border-radius:50%}
-.err{color:#f87171}
-.as{background:#1c1c30;color:#a78bfa;border-radius:10px;padding:8px;font-size:14px}
+.err{color:#C2264E}
+.as{position:relative;z-index:1;border:1px solid var(--line);padding:8px;font-size:12px;color:var(--mute)}
