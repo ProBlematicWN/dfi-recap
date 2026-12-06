@@ -9,6 +9,7 @@ for f in glob.glob(sys.argv[1] + '/*.json'):
     j = json.load(open(f, encoding='utf-8'))
     if 'messages' not in j: continue
     for m in j['messages']:
+        if m['timestamp'] < '2026-01-01T00:00:00': continue # ISO в UTC; граница без Z, т.к. у DCE хвост '+00:00' лексически больше 'Z'
         m['_ch'] = j['channel']['name']; m['_cid'] = j['channel']['id']; msgs.append(m)
 by = {m['id']: m for m in msgs}
 V = json.load(open(sys.argv[2], encoding='utf-8')) if len(sys.argv) > 2 else {'users': {}, 'peak_concurrent': {'count': 0}}
