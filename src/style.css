@@ -88,6 +88,25 @@ p{margin:6px 0}
 .bestrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
+/* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (7/12), по вертикали по центру */
+.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}
+.chat-l{display:grid;gap:14px;align-content:start}
+.chat h2{font-size:clamp(28px,4vw,56px)}
+.chat .bestcard{margin:0}
+/* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
+.bbg-msg--lg{width:100%;max-width:560px;padding:16px;gap:12px}
+.bbg-msg--lg .av{width:56px;height:56px}
+.bbg-msg--lg .bbg-nm{font-size:18px}
+.bbg-msg--lg .bbg-ts,.bbg-msg--lg .bbg-ch{font-size:14px}
+.bbg-msg--lg .bbg-text{font-size:20px;line-height:1.4}
+.bbg-msg--lg .bbg-atts img{max-height:420px}
+.bbg-msg--lg .bbg-rximg{width:22px;height:22px}
+.bbg-msg--lg .bbg-rx{font-size:15px;gap:6px}
+.bbg-msg--lg .bbg-rxi{padding:5px 10px;gap:7px}
+/* кнопка под карточкой справа */
+.chat .bestrow{flex-direction:column;align-items:flex-end;gap:10px}
+.chat .bestrow .bbg-msg{width:100%;max-width:none;min-width:0}
+@media (max-width:760px){.chat{grid-template-columns:1fr}.chat .bestrow{align-items:flex-end}.chat .bestrow .btn{align-self:flex-end}}
 .bbg-ch{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
 @media (max-width:600px){.bestrow .bbg-msg{max-width:none}.bestbtn{width:100%}.bbg-atts img{max-height:200px}}
 /* мягкая вуаль по центру — текст слайда читается поверх карточек */

@@ -209,8 +209,8 @@ export function Tri({u,g}){
 }
 
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
-function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch}){
-  return <div className="bbg-msg">
+function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
+  return <div className={lg?'bbg-msg bbg-msg--lg':'bbg-msg'}>
     <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
       <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{ts&&new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}{ch&&<span className="bbg-ch">{ch}</span>}</div>
@@ -267,9 +267,10 @@ function slides({me:u,global:g},go){
       <FavCol label="Каналы" items={u.ch}/>
       <FavCol label="Слова" items={u.w} clip/>
     </div></div>)
-    s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
+    s.push(<div className="hslide chat"><div className="chat-l"><h2>Общение</h2>
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
-      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
+      </div><div className="hbody">
+      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch} lg/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
     </div></div>)
   }
   if(u?.voice)s.push(<div className="hslide"><h2>Твой<br/>войс</h2><div className="hbody">
