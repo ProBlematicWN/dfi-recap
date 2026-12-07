@@ -181,6 +181,22 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg)}
 .hzone{margin:2px 0 0;font-size:12px;color:var(--mute)}
 @media (max-width:760px){.hchart{gap:1px}} /* зона нажатия у столбцов не уже ~14px на узких экранах */
+/* «Сервер в цифрах»: селектор месяц/неделя и два раздельных графика (текст — белые столбцы, войс — лавандовые).
+   При переключении частоты чарты перемонтируются и столбцы «раскладываются» grow-up-анимацией заново */
+.pnav{display:flex;align-items:center;gap:8px}
+.pnav button{padding:4px 14px;font-size:12px}
+.pnav button.on{background:var(--fg);color:var(--bg)}
+.plabel{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.hslide .pbig{font-size:clamp(30px,3.4vw,46px)} /* .hslide .big важнее, поэтому с тем же весом */
+.hchart.pch{margin-top:10px;height:84px}
+/* на широком — текст и войс в две колонки, на узком — стопкой */
+.pblocks{display:grid;gap:18px 32px}
+@media (min-width:900px){.pblocks{grid-template-columns:1fr 1fr}}
+.psub{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
+/* неполный последний период: контур вместо заливки */
+.hcol i.part{background:transparent;outline:1px dashed var(--fg);outline-offset:-1px}
+/* слайд 6: оба графика одного цвета (белый), наведение — розовое на обоих */
+.pch .hcol:hover i{background:var(--accent)}
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}
 small{display:block;color:var(--mute);overflow-wrap:anywhere}
 /* еле заметная рамка: показывает границы окна со связями, когда его сдвинули/приблизил */

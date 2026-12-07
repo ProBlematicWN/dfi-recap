@@ -16,7 +16,7 @@ import re
 import sys
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API = "https://discord.com/api/v10"
@@ -277,6 +277,17 @@ def cmd_stats(args):
             u["hours"][datetime.fromtimestamp(t, timezone.utc).hour] += nxt - t
             t = nxt
 
+    # таймлайн: секунды войса по месяцам и неделям (пн) — питает график активности на слайде «Сервер в цифрах»
+    timeline = {"m": defaultdict(float), "w": defaultdict(float)}
+    for s in sessions:
+        t = s["start"]
+        while t < s["end"]:
+            nxt = min(s["end"], (t // 3600 + 1) * 3600)
+            d = datetime.fromtimestamp(t, timezone.utc)
+            timeline["m"][d.strftime("%Y-%m")] += nxt - t
+            timeline["w"][(d - timedelta(days=d.weekday())).date().isoformat()] += nxt - t
+            t = nxt
+
     pair = defaultdict(int)  # кто с кем сидел в одном канале одновременно
     by_chan = defaultdict(list)
     for s in sessions:
@@ -311,6 +322,7 @@ def cmd_stats(args):
         "channels": {cid: c for cid, c in per_chan.items()},
         "pairs": [{"a": a, "b": b, "seconds": s} for (a, b), s in sorted(pair.items(), key=lambda x: -x[1])[:50]],
         "peak_concurrent": {"count": peak, "ts": peak_ts},
+        "timeline": {"m": dict(timeline["m"]), "w": dict(timeline["w"])},
         "quality": {"sessions": len(sessions), "dropped": dropped, "max_session_hours": args.max_hours},
     }
     with open(args.out, "w", encoding="utf-8") as f:

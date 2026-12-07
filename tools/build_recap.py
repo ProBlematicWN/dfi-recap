@@ -2,6 +2,7 @@
 """python tools/build_recap.py ПАПКА_С_ЭКСПОРТАМИ [voice_stats.json] > data/recap.json
 Экспорты нужны в JSON, в UTC, с тродами."""
 import json, sys, glob, re, collections as C
+from datetime import date, datetime, timedelta
 sys.stdout.reconfigure(encoding='utf-8')
 STOP = set('это как что так для или его она они было были если когда тоже просто только можно есть ещё еще нет вот уже тебя меня тут там весь всё все чего чтобы потому'.split())
 msgs = []
@@ -21,6 +22,9 @@ MRE = re.compile(r'@(' + '|'.join(map(re.escape, _names)) + r')', re.I) if _name
 U = C.defaultdict(lambda: dict(name='', avatar='', n=0, att=0, ment=0, repl_in=0, rx_in=0, rx_out=0,
                                hours=[0]*24, ch=C.Counter(), w=C.Counter(), rp=C.Counter(), rpid=C.Counter(), best=None, cand=[], first=None))
 G_h = [0]*24; G_ch = C.Counter(); G_w = C.Counter(); G_rx = 0
+# активность сервера по месяцам/неделям (пн) — питает график на слайде «Сервер в цифрах»
+G_m = C.Counter(); G_wk = C.Counter()
+_wk = lambda dstr: (datetime.strptime(dstr[:10], '%Y-%m-%d').date() - timedelta(days=datetime.strptime(dstr[:10], '%Y-%m-%d').weekday())).isoformat()
 G_first = G_last = None
 for m in msgs:
     a = m['author']
@@ -32,6 +36,7 @@ for m in msgs:
     if a.get('isBot') or m['type'] not in ('Default', 'Reply'): continue
     u = U[a['id']]; u['name'] = nm(a); u['avatar'] = a.get('avatarUrl', ''); u['n'] += 1; u['ch'][m['_ch']] += 1
     hr = int(m['timestamp'][11:13]); u['hours'][hr] += 1; G_h[hr] += 1; G_ch[m['_ch']] += 1
+    G_m[ts[:7]] += 1; G_wk[_wk(ts)] += 1
     u['att'] += len(m['attachments'])
     for x in m['mentions']: U[x['id']]['ment'] += 1
     txt = MRE.sub(' ', m['content']) if MRE else m['content']
@@ -85,7 +90,12 @@ for k, u in U.items():
     if k in vu:
         v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
     users[k] = d
-g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), period={'from': G_first, 'to': G_last},
+tl = V.get('timeline', {})
+MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек']
+# h — войс-часы в периоде; месяцы сортируются по календарю, недели — дате понедельника
+ser = lambda gm, tlm, lbl: [dict(k=k, label=lbl(k), n=gm.get(k, 0), h=round(tlm.get(k, 0)/3600, 1)) for k in sorted(set(gm) | set(tlm))]
+series = {'m': ser(G_m, tl.get('m', {}), lambda k: f'{MON[int(k[5:7])-1]} {k[2:4]}'), 'w': ser(G_wk, tl.get('w', {}), lambda k: f'{k[8:10]}.{k[5:7]}')}
+g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), series=series, period={'from': G_first, 'to': G_last},
          top=[dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n']) for k, u in act[:5]],
          voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],
                     top=[dict(id=k, name=v.get('name'), h=round(v['seconds']/3600, 1), avatar=U[k]['avatar'] if k in U else '') for k, v in sorted(vu.items(), key=lambda kv: -kv[1]['seconds'])[:5]]))

@@ -1,7 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
-const fh=n=>n>=1?`${n.toFixed(1)} ч`:`${Math.round(n*60)} мин`
+// единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
+const ru=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
+const fh=n=>n>=1?`${ru(n,1)} ч`:`${Math.round(n*60)} мин`
 const tzMin=-new Date().getTimezoneOffset() // минуты восточнее UTC: +120 = UTC+2, +330 = UTC+5:30
 const off=Math.round(tzMin/60)
 const local=a=>a.map((_,i)=>a[(i-off+24)%24])
@@ -23,7 +25,7 @@ function useCount(n){
 }
 // fmt — своя функция формата (напр. fh для «12.3 ч»), dec — знаков после запятой
 const BigNum=({n,fmt,dec})=>{const v=useCount(n)
-  return <>{fmt?fmt(v):dec!=null?v.toLocaleString('ru',{minimumFractionDigits:dec,maximumFractionDigits:dec}):Math.round(v).toLocaleString('ru')}</>}
+  return <>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</>}
 // общий график по часам: localShift — сдвиг в местное время зрителя (личный слайд), false — UTC как есть (сервер)
 function HoursChart({a,localShift}){
   const h=localShift?local(a):a
@@ -42,12 +44,60 @@ function HoursChart({a,localShift}){
   </>
 }
 const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
+// «Сервер в цифрах»: активность по месяцам/неделям, текст и войс — раздельно (свой заголовок, своё число, свой график).
+// Селектор частотности один на оба; при переключении чарты перемонтируются (key) и столбцы «раскладываются» заново
+// grow-up-анимацией: месяцы — крупнее, недели — мельче. Наведение синхронизирует период на обоих графиках
+function PeriodChart({series,period,totals}){
+  const[per,setPer]=useState('m')
+  const[sel,setSel]=useState(null)
+  const rows=series?.[per]||[]
+  if(!rows.length)return null
+  const mxN=Math.max(...rows.map(r=>r.n),1),mxH=Math.max(...rows.map(r=>r.h),.1)
+  const cur=sel!=null?rows[sel]:null
+  // итог — из данных (не сумма округлённых столбцов), сумма столбцов — только фолбэк
+  const H=totals?.h??rows.reduce((a,r)=>a+r.h,0)
+  // бакет «неполный», если period.to (последнее сообщение) попал внутрь него: конец месяца — 1-е число след. месяца, конец недели — пн+7д
+  const to=period?.to?new Date(period.to):null
+  const part=k=>{if(!to)return false
+    const end=per==='m'?new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7),1)):new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)+7))
+    return to<end}
+  // сброс выделения — при уходе с графика ЦЕЛИКОМ, а не с каждого столбика (иначе текст мелькает при ведении курсора вдоль)
+  const chart=(val,mx)=>(<div className="hchart pch" key={per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
+    {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
+      <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${val(r)/mx*100}%`,'--i':i}}/>
+    </div>)}
+  </div>)
+  const partTag=cur&&part(cur.k)?' · неполный':''
+  return <>
+    <div className="pnav">
+      {[['m','месяцы'],['w','недели']].map(([k,t])=><button key={k} className={per===k?'on':''} onClick={()=>{setPer(k);setSel(null)}}>{t}</button>)}
+    </div>
+    <div className="pblocks">
+      <div>
+        <p className="plabel">текст</p>
+        {chart(r=>r.n,mxN)}
+        <p className="hread">{cur?<>{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</>:'наведи или коснись столбика'}</p>
+      </div>
+      <div>
+        <p className="plabel">войс</p>
+        <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
+        <p className="psub">человеко-часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        <div className="hchart pch pcv" key={'v'+per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
+          {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
+            <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
+          </div>)}
+        </div>
+        <p className="hread">{cur?<>{cur.label} — {fh(cur.h)} в войсе{partTag}</>:'наведи или коснись столбика'}</p>
+      </div>
+    </div>
+  </>
+}
 // «Твоё любимое»: топ-3, первая строка крупнее с розовым числом; clip — обрезать длинные слова
 const FavCol=({label,items,clip})=>{
   const rows=(items||[]).slice(0,5)
   return <div className="favcol"><p className="lbl">{label}</p>
     {rows.map(([k,v],i)=><p key={k} className={'row'+(i===0?' fav-big':'')}>
-      <b>{clip&&k.length>14?k.slice(0,14)+'…':k}</b><span>{v.toLocaleString('ru')}</span></p>)}
+      <b>{clip&&k.length>14?k.slice(0,14)+'…':k}</b><span>{ru(v)}</span></p>)}
   </div>
 }
 const cut=s=>s.length>12?s.slice(0,11)+'…':s
@@ -280,10 +330,11 @@ function slides({me:u,global:g},go){
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
   s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
     <div className="big"><BigNum n={g.n}/></div>
-    <div className="facts"><span>сообщений от <b>{g.members}</b> человек</span><span>реакций: <b>{g.rx}</b></span><span>в голосовых: <b>{fh(g.voice.h)}</b></span><span>пик онлайна: <b>{g.voice.peak}</b></span></div>
+    <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b> · пик онлайна: <b>{g.voice.peak}</b></span></div>
+    <PeriodChart series={g.series} period={g.period} totals={{h:g.voice.h}}/>
   </div></div>)
   s.push(<div className="hslide"><h2>Топ<br/>болтунов</h2><div className="hbody">
-    {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{t.n.toLocaleString('ru')}</span></p>)}
+    {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
   s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
