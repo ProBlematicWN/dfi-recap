@@ -84,6 +84,9 @@ def parse_event(msg):
 
     m_name = RE_NAME.search(text)
     username = m_name.group(1) if m_name else None
+    # MEE6 логирует Components V2 — Discord экранирует markdown в нике (franken\_stein), слэши убираем
+    if username:
+        username = re.sub(r'\\([*_~`|])', r'\1', username)
 
     prev_id = prev_name = None
     if action == "move":
