@@ -57,7 +57,7 @@ function Barcode({id}){
     while(x<110){const w=1+(r()*2|0);if(r()>.42)bars.push([x,w]);x+=w+1+(r()*2|0)}
     return{bars,w:x}
   },[id])
-  return <svg className="barcode" viewBox={`0 0 ${b.w} 24`} aria-hidden="true">{b.bars.map(([x,w],k)=><rect key={k} x={x} width={w} height={24} fill="currentColor"/>)}</svg>
+  return <svg className="barcode" viewBox={`0 0 ${b.w} 24`} shapeRendering="crispEdges" aria-hidden="true">{b.bars.map(([x,w],k)=><rect key={k} x={x} width={w} height={24} fill="currentColor"/>)}</svg>
 }
 // каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка — номер и штрихкод
 function Frame({n,total,me,period,children}){
