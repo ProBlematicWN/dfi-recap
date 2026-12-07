@@ -144,6 +144,12 @@ function Gate({error,me,children}){
     <footer className="f-bot"><span/><Barcode id={me?.id}/></footer>
   </div>
 }
+// молчуны — список в стиле «топ болтунов» (тrow/rk), по убыванию сообщений
+function MuteList({silent}){
+  return <details className="mute-d"><summary>Без связей · {silent.length}</summary>
+    {silent.map((n,i)=><p className="trow" key={n.id}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={n.avatar} title={n.name}/>{n.name}<span>{ru(n.n)}</span></p>)}
+  </details>
+}
 const ERR={not_member:'Только для участников сервера',state:'Не вышло войти — попробуй ещё раз',auth:'Не вышло войти — попробуй ещё раз'}
 
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
@@ -183,7 +189,7 @@ export function Graph({g,me}){
     const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
     const x0=xs.length?Math.min(...xs)-(small?100:75):-180,x1=xs.length?Math.max(...xs)+(small?100:75):180
     const y0=ys.length?Math.min(...ys)-(small?85:60):-180,y1=ys.length?Math.max(...ys)+(small?150:75):180
-    return{nodes,links,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id))}
+    return{nodes,links,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id)).sort((a,b)=>b.n-a.n)}
   },[g])
   const maxW=Math.max(...links.map(l=>l.w),1)
   const nbr=useMemo(()=>{if(!sel)return null
@@ -192,7 +198,7 @@ export function Graph({g,me}){
     return s},[sel,links])
   if(!vb&&!silent.length)return null
   // все ноды без связей — только молчуны
-  if(!vb)return <details className="mute-d"><summary>Без связей · {silent.length}</summary><div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}</div></details>
+  if(!vb)return <MuteList silent={silent}/>
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
@@ -234,7 +240,7 @@ export function Graph({g,me}){
       </g>)}
     </svg>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
-    {silent.length>0&&<details className="mute-d"><summary>Без связей · {silent.length}</summary><div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}</div></details>}
+    {silent.length>0&&<MuteList silent={silent}/>}
   </>
 }
 

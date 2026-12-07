@@ -215,9 +215,10 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .glabel{font:600 13px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px} /* 13px в units при масштабе ~0.93 даёт ≥12px на экране */
 @media (max-width:760px){.glabel{font-size:32px;stroke-width:7px}} /* svg на 375px масштабируется ~0.38× — 32 units ≈ 12px на экране */
 .gnum{font:700 12px var(--ff);fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
-.mute-d>summary{cursor:pointer;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}
-.mute{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px;color:var(--mute)}
-.mute img{width:24px;height:24px;border-radius:50%}
+.mute-d>summary{cursor:pointer;margin:8px 0;font-size:12px;color:var(--mute);text-align:center}
+.mute-d{padding-right:14px} /* длинный список скроллит .f-body — зазор, чтобы числа не прилипали к скролл-бару */
+.mute-d .trow{font-size:12px;color:var(--mute)}
+.mute-d .trow img{width:24px;height:24px}
 .err{color:#FF7096}
 /* экраны входа/приветствия: каркас как у слайдов, контент по центру экрана, розовый блок как на слайде 1 */
 .gate{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto} /* тот же каркас, что у фрейма — планка на месте */
