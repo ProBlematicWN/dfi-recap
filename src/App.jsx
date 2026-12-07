@@ -209,14 +209,14 @@ export function Tri({u,g}){
 }
 
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
-function MsgCard({me,text,rx,att,cl,color,emoji,emojiImg,ts,ch}){
+function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch}){
   return <div className="bbg-msg">
     <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
       <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{ts&&new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}{ch&&<span className="bbg-ch">{ch}</span>}</div>
       <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
       {att?.length ? <div className="bbg-atts">{att.slice(0,2).map((a,j)=><a key={j} href={`/media/${a.id}`} target="_blank" rel="noreferrer"><img src={`/media/${a.id}`} alt={a.name} onError={e=>e.currentTarget.style.display='none'}/></a>)}</div> : null}
-      <span className="bbg-rx">{emojiImg?<img className="bbg-rximg" src={emojiImg} alt={emoji} title={emoji} loading="lazy"/>:emoji||<i style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][color%4]}}/>}{rx}</span>
+      {(reactions?.length||emoji)?<span className="bbg-rx">{(reactions?.length?reactions:[{emoji,emojiImg,count:1}]).map((r,j)=><span className="bbg-rxi" key={j}>{r.emojiImg?<img className="bbg-rximg" src={r.emojiImg} alt={r.emoji} title={r.emoji} loading="lazy"/>:r.emoji||<i/>}{r.count}</span>)}</span>:<i className="bbg-rxdot" style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][color%4]}}/>}
     </div>
   </div>
 }
@@ -235,7 +235,7 @@ function BlurBg({top, me}){
                   '--s':s, animationDelay:`${i*120}ms`}
       return <div className="bbg-card" key={i} style={st}>
         <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
-          <MsgCard me={me} text={t.text} rx={t.rx} att={t.att} cl={lines} color={i+t.rx}/>
+          <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+t.rx}/>
         </div>
       </div>
     })}
@@ -269,7 +269,7 @@ function slides({me:u,global:g},go){
     </div></div>)
     s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
-      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
+      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
     </div></div>)
   }
   if(u?.voice)s.push(<div className="hslide"><h2>Твой<br/>войс</h2><div className="hbody">
