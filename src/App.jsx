@@ -9,6 +9,21 @@ const hh=i=>String(i).padStart(2,'0')
 // «UTC+2» / «UTC-10» / «UTC+5:30» — единый формат пояса; tzMin восточнее UTC → «+» при tzMin>=0
 const tzName='UTC'+(tzMin>=0?'+':'-')+Math.floor(Math.abs(tzMin)/60)+(Math.abs(tzMin)%60?':'+String(Math.abs(tzMin)%60).padStart(2,'0'):'')
 const msgWord=n=>n%10===1&&n%100!==1?'сообщение':'сообщений'
+// счётчик: число «набегает» от 0 (~0.9s, ease-out). При prefers-reduced-motion — сразу готовое
+function useCount(n){
+  const[v,setV]=useState(n)
+  useEffect(()=>{if(!n||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+    let raf,t0
+    const step=t=>{t0??=t;const p=Math.min((t-t0)/900,1)
+      setV(n*(1-Math.pow(1-p,3)))
+      if(p<1)raf=requestAnimationFrame(step)}
+    raf=requestAnimationFrame(step)
+    return()=>cancelAnimationFrame(raf)},[n])
+  return v
+}
+// fmt — своя функция формата (напр. fh для «12.3 ч»), dec — знаков после запятой
+const BigNum=({n,fmt,dec})=>{const v=useCount(n)
+  return <>{fmt?fmt(v):dec!=null?v.toLocaleString('ru',{minimumFractionDigits:dec,maximumFractionDigits:dec}):Math.round(v).toLocaleString('ru')}</>}
 // общий график по часам: localShift — сдвиг в местное время зрителя (личный слайд), false — UTC как есть (сервер)
 function HoursChart({a,localShift}){
   const h=localShift?local(a):a
@@ -19,7 +34,7 @@ function HoursChart({a,localShift}){
   return <>
     <div className="hchart">
       {pk>=0&&<span className="hpeak" style={{left:`${(pk+0.5)/24*100}%`,transform:pk<=2?'translateX(0)':pk>=21?'translateX(-100%)':'translateX(-50%)'}}>{hh(pk)}:00 · {mx}</span>}
-      {h.map((v,i)=><div className="hcol" key={i} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)} onClick={()=>setSel(i)}><i className={i===pk?'pk':''} style={{height:`${v/Math.max(mx,1)*100}%`}}/></div>)}
+      {h.map((v,i)=><div className="hcol" key={i} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)} onClick={()=>setSel(i)}><i className={i===pk?'pk':''} style={{height:`${v/Math.max(mx,1)*100}%`,'--i':i}}/></div>)}
     </div>
     <div className="haxis">{[0,6,12,18,24].map(t=><span key={t} style={t===0?{left:0,transform:'translateX(0)'}:t===24?{left:'100%',transform:'translateX(-100%)'}:{left:`${t/24*100}%`}}><i/>{t}</span>)}</div>
     <p className="hread">{cur==null?'нет сообщений':<>{hh(cur)}:00 — {h[cur]} {msgWord(h[cur])}</>}</p>
@@ -186,7 +201,7 @@ export function Tri({u,g}){
     <div className="tri-list">
       {mine.map((m,i)=><div className="tri-row" key={i}>
         <UserChip user={m.p}/>
-        <div className="tri-bar"><i style={{width:`${Math.max(6,m.w/maxW*100)}%`,background:i===0?'var(--accent)':'var(--fg)'}}/></div>
+        <div className="tri-bar"><i style={{width:`${Math.max(6,m.w/maxW*100)}%`,background:i===0?'var(--accent)':'var(--fg)','--i':i}}/></div>
         <span className="tri-num">{m.w}</span>
       </div>)}
     </div>
@@ -235,7 +250,7 @@ function slides({me:u,global:g},go){
     s.push(<div className="s1">
       <i className="s1-block" aria-hidden="true"/>
       <div className="s1-main">
-        <div className="s1-num">{u.n.toLocaleString('ru')}</div>
+        <div className="s1-num"><BigNum n={u.n}/></div>
         <div className="s1-sub">сообщений<br/>за период</div>
       </div>
       <div className="s1-facts">
@@ -254,16 +269,16 @@ function slides({me:u,global:g},go){
     </div></div>)
     s.push(<div className="hslide"><h2>Общение</h2><div className="hbody">
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
-      {u.best&&<div className="bestcard"><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></div>}
+      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} att={u.best.attachments} cl={8} color={0} emoji={u.best.emoji} emojiImg={u.best.emojiImg} ts={u.best.ts} ch={u.best.ch}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
     </div></div>)
   }
   if(u?.voice)s.push(<div className="hslide"><h2>Твой<br/>войс</h2><div className="hbody">
-    <div className="big">{fh(u.voice.h)}</div>
+    <div className="big"><BigNum n={u.voice.h} fmt={fh}/></div>
     <div className="facts"><span>место <b>#{u.voice.rank}</b></span><span>сессий: <b>{u.voice.sessions}</b></span>{u.voice.top&&<span>чаще всего: <b>{u.voice.top}</b></span>}</div>
   </div></div>)
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
   s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
-    <div className="big">{g.n.toLocaleString('ru')}</div>
+    <div className="big"><BigNum n={g.n}/></div>
     <div className="facts"><span>сообщений от <b>{g.members}</b> человек</span><span>реакций: <b>{g.rx}</b></span><span>в голосовых: <b>{fh(g.voice.h)}</b></span><span>пик онлайна: <b>{g.voice.peak}</b></span></div>
   </div></div>)
   s.push(<div className="hslide"><h2>Топ<br/>болтунов</h2><div className="hbody">
@@ -288,9 +303,9 @@ function slides({me:u,global:g},go){
   </div></div>)
   s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
     <div className="thanks-nums">
-      <div><b>{g.n.toLocaleString('ru')}</b><small>сообщений</small></div>
-      <div><b>{g.members}</b><small>человек</small></div>
-      <div><b>{g.voice.h.toLocaleString('ru',{maximumFractionDigits:1})}</b><small>часов в голосовых</small></div>
+      <div><b><BigNum n={g.n}/></b><small>сообщений</small></div>
+      <div><b><BigNum n={g.members}/></b><small>человек</small></div>
+      <div><b><BigNum n={g.voice.h} dec={1}/></b><small>часов в голосовых</small></div>
     </div>
     <button className="link thanks-out" onClick={go.out}>Выйти</button>
   </div>)

@@ -75,6 +75,10 @@ p{margin:6px 0}
 .bbg-rx{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;margin-top:2px;font-size:11px;font-weight:600;color:var(--soft);background:transparent;border:none;padding:0}
 .bbg-rx i{width:11px;height:11px;border-radius:50%}
 .bestcard{margin:12px 0;text-align:left}
+.bestcard>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mute);margin-bottom:10px;user-select:none}
+.bestcard>summary:hover{color:var(--fg)}
+.bestcard[open] .bestrow{animation:best-in .35s ease-out}
+@keyframes best-in{from{opacity:0;transform:translateY(-6px)}}
 .bestrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
@@ -98,6 +102,7 @@ p{margin:6px 0}
   .bbg-card{animation:none;opacity:1;transform:translate(var(--dx),var(--dy)) scale(var(--s))}
   .bbg-float{animation:none}
   .elink{animation:none}
+  .hcol i,.bestcard[open] .bestrow,.tri-bar i{animation:none}
 }
 /* навигация прижата к низу экрана; номер слайда живёт в планке фрейма, здесь его нет */
 .nav{position:fixed;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:min(1040px,calc(100vw - 48px));display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -132,13 +137,15 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .tri-row{display:grid;grid-template-columns:120px minmax(0,1fr) auto;align-items:center;gap:12px}
 .tri-row .chip{max-width:100%;overflow:hidden}
 .tri-bar{height:10px;background:var(--line-soft);border-radius:5px;overflow:hidden}
-.tri-bar i{display:block;height:100%;border-radius:5px}
+.tri-bar i{display:block;height:100%;border-radius:5px;transform-origin:left;animation:grow-x .5s ease-out both;animation-delay:calc(var(--i)*120ms)}
+@keyframes grow-x{from{transform:scaleX(0)}}
 .tri-num{color:var(--accent);font-weight:700;font-size:1.25em;min-width:1.2ch;text-align:right}
 @media (max-width:760px){.tri{grid-template-columns:1fr}.tri-me{justify-items:start;text-align:left}}
 /* график по часам (общий для «когда ты пишешь» и «когда оживает сервер»): подписи оси абсолютные, пик над столбцом */
 .hchart{position:relative;display:flex;align-items:flex-end;gap:3px;height:140px;margin-top:26px}
 .hcol{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:pointer}
-.hcol i{width:100%;background:var(--fg);min-height:2px}
+.hcol i{width:100%;background:var(--fg);min-height:2px;transform-origin:bottom;animation:grow-up .5s ease-out both;animation-delay:calc(var(--i)*18ms)}
+@keyframes grow-up{from{transform:scaleY(0)}}
 .hcol i.pk{background:var(--accent)}
 .hcol:hover i{background:var(--soft)}
 .hpeak{position:absolute;top:-24px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
