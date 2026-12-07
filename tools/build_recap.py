@@ -83,5 +83,5 @@ for k, u in U.items():
 g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), period={'from': G_first, 'to': G_last},
          top=[dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n']) for k, u in act[:5]],
          voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],
-                    top=[dict(id=k, name=v.get('name'), h=round(v['seconds']/3600, 1), avatar=U[k]['avatar'] if k in U else '') for k, v in sorted(vu.items(), key=lambda kv: -kv[1]['seconds'])[:3]]))
+                    top=[dict(id=k, name=v.get('name'), h=round(v['seconds']/3600, 1), avatar=U[k]['avatar'] if k in U else '') for k, v in sorted(vu.items(), key=lambda kv: -kv[1]['seconds'])[:5]]))
 json.dump({'users': users, 'global': g}, sys.stdout, ensure_ascii=False)
