@@ -370,6 +370,9 @@ function slides({me:u,global:g},go){
   return s
 }
 
+// прогрев кэша: тянем все картинки рекапа (аватарки, /media/, эмодзи) сразу, не дожидаясь слайдов. ключ 'text' пропускаем — там могут быть ссылки из сообщений
+const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));if(x&&typeof x==='object')return Object.entries(x).forEach(([a,b])=>w(b,a));if(k!=='text'&&typeof x==='string'&&/^(https?:\/\/|\/media\/)/.test(x)){const im=new Image();im.src=x}};w(o)}
+
 export default function App(){
   const[me,setMe]=useState(undefined),[r,setR]=useState(null),[i,setI]=useState(0)
   const q=new URLSearchParams(location.search),err=q.get('error'),as=q.get('as')
@@ -380,7 +383,7 @@ export default function App(){
     const kd=e=>{if(e.key==='ArrowLeft')setI(x=>Math.max(0,x-1));else if(e.key==='ArrowRight')setI(x=>Math.min(ns-1,x+1))}
     window.addEventListener('keydown',kd)
     return()=>window.removeEventListener('keydown',kd)},[ns])
-  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0)})
+  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0);warm(d)})
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
   const go={setI,out}
   let body
