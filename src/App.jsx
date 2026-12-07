@@ -82,7 +82,7 @@ function Gate({error,me,children}){
 const ERR={not_member:'Только для участников сервера',state:'Не вышло войти — попробуй ещё раз',auth:'Не вышло войти — попробуй ещё раз'}
 
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
-export function Graph({g}){
+export function Graph({g,me}){
   const[sel,setSel]=useState(null)
   // на узких экранах svg ужимается сильнее всего — размеры в user-units увеличиваем, иначе на 375px аватар/подпись мельчают нужного px-минимума
   const small=typeof matchMedia!=='undefined'&&matchMedia('(max-width:760px)').matches
@@ -152,11 +152,11 @@ export function Graph({g}){
     <svg ref={svgRef} className="graph gpan" viewBox={`${(vw||vb).x0} ${(vw||vb).y0} ${(vw||vb).w} ${(vw||vb).h}`}
       onPointerDown={pd} onPointerMove={pm} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}
       onDoubleClick={()=>setVw(null)}>
-      {links.map((l,i)=>{const t=l.w/maxW,on=sel&&(l.source.id===sel||l.target.id===sel)
+      {links.map((l,i)=>{const t=l.w/maxW,mine=!sel&&me?.id&&(l.source.id===me.id||l.target.id===me.id),on=sel&&(l.source.id===sel||l.target.id===sel)
         return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
           strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
-          stroke="var(--fg)" strokeWidth={1+2.5*t}
-          opacity={sel?(on?Math.min(1,0.55+0.45*t):0.06):(0.2+0.5*t)}/>})}
+          stroke={mine?'var(--accent)':'var(--fg)'} strokeWidth={1+2.5*t+(mine?0.5:0)}
+          opacity={sel?(on?Math.min(1,0.55+0.45*t):0.06):(mine?0.9:0.2+0.5*t)}/>})}
       {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
@@ -164,7 +164,7 @@ export function Graph({g}){
         <defs><clipPath id={`gc${i}`}><circle r={R(n)}/></clipPath></defs>
         <circle r={HR(n)} fill="transparent" stroke="none"/>
         <image href={n.avatar} x={-R(n)} y={-R(n)} width={2*R(n)} height={2*R(n)} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
-        <circle r={R(n)} fill="none" stroke={sel===n.id?'var(--accent)':'var(--line)'} strokeWidth={sel===n.id?2.5:1}/>
+        <circle r={R(n)} fill="none" stroke={sel===n.id||(!sel&&n.id===me?.id)?'var(--accent)':'var(--line)'} strokeWidth={(sel===n.id||(!sel&&n.id===me?.id))?2.5:1}/>
         <text className="glabel" y={R(n)+(small?36:17)} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
     </svg>
@@ -280,7 +280,7 @@ function slides({me:u,global:g},go){
       <Tri u={u} g={g}/>
     </div></div>)
   if(g.graph)s.push(<div className="hslide graphslide"><h2>Кто с кем</h2><div className="hbody">
-    <Graph g={g}/>
+    <Graph g={g} me={u}/>
     <p className="gcap">Чем толще линия, тем чаще отвечают друг другу. Коснись ноды</p>
   </div></div>)
   s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
