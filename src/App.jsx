@@ -127,7 +127,7 @@ export function Graph({g,me}){
     return s},[sel,links])
   if(!vb&&!silent.length)return null
   // все ноды без связей — только молчуны
-  if(!vb)return <div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>
+  if(!vb)return <details className="mute-d"><summary>Без связей · {silent.length}</summary><div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}</div></details>
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
@@ -169,7 +169,7 @@ export function Graph({g,me}){
       </g>)}
     </svg>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
-    {silent.length>0&&<div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}<span>молчуны</span></div>}
+    {silent.length>0&&<details className="mute-d"><summary>Без связей · {silent.length}</summary><div className="mute">{silent.map(n=><Av key={n.id} src={n.avatar} title={n.name}/>)}</div></details>}
   </>
 }
 
