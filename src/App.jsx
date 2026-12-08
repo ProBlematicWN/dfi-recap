@@ -4,12 +4,7 @@ const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():nul
 // единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
 const ru=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
 const fh=n=>n>=1?`${ru(n,1)} ч`:`${Math.round(n*60)} мин`
-const tzMin=-new Date().getTimezoneOffset() // минуты восточнее UTC: +120 = UTC+2, +330 = UTC+5:30
-const off=Math.round(tzMin/60)
-const local=a=>a.map((_,i)=>a[(i-off+24)%24])
 const hh=i=>String(i).padStart(2,'0')
-// «UTC+2» / «UTC-10» / «UTC+5:30» — единый формат пояса; tzMin восточнее UTC → «+» при tzMin>=0
-const tzName='UTC'+(tzMin>=0?'+':'-')+Math.floor(Math.abs(tzMin)/60)+(Math.abs(tzMin)%60?':'+String(Math.abs(tzMin)%60).padStart(2,'0'):'')
 const msgWord=n=>n%10===1&&n%100!==1?'сообщение':'сообщений'
 // счётчик: число «набегает» от 0 (~0.9s, ease-out). При prefers-reduced-motion — сразу готовое
 function useCount(n){
@@ -26,9 +21,9 @@ function useCount(n){
 // fmt — своя функция формата (напр. fh для «12.3 ч»), dec — знаков после запятой
 const BigNum=({n,fmt,dec})=>{const v=useCount(n)
   return <>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</>}
-// общий график по часам: localShift — сдвиг в местное время зрителя (личный слайд), false — UTC как есть (сервер)
-function HoursChart({a,localShift}){
-  const h=localShift?local(a):a
+// общий график по часам, время — UTC как есть
+function HoursChart({a}){
+  const h=a
   const mx=Math.max(...h) // все нули → mx=0, график жив, пика нет
   const pk=mx>0?h.indexOf(mx):-1
   const[sel,setSel]=useState(null)
@@ -40,7 +35,7 @@ function HoursChart({a,localShift}){
     </div>
     <div className="haxis">{[0,6,12,18,24].map(t=><span key={t} style={t===0?{left:0,transform:'translateX(0)'}:t===24?{left:'100%',transform:'translateX(-100%)'}:{left:`${t/24*100}%`}}><i/>{t}</span>)}</div>
     <p className="hread">{cur==null?'нет сообщений':<>{hh(cur)}:00 — {h[cur]} {msgWord(h[cur])}</>}</p>
-    <p className="hzone">{localShift?`по твоему времени, ${tzName}`:'UTC'}</p>
+    <p className="hzone">UTC</p>
   </>
 }
 const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}</span></p>)
@@ -76,18 +71,18 @@ function PeriodChart({series,period,totals}){
       <div>
         <p className="plabel">текст</p>
         {chart(r=>r.n,mxN)}
-        <p className="hread">{cur?<>{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</>:'наведи или коснись столбика'}</p>
+        <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</span>}</p>
       </div>
       <div>
         <p className="plabel">войс</p>
         <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
-        <p className="psub">человеко-часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        <p className="psub">суммарных часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
         <div className="hchart pch pcv" key={'v'+per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
           {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
             <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
           </div>)}
         </div>
-        <p className="hread">{cur?<>{cur.label} — {fh(cur.h)} в войсе{partTag}</>:'наведи или коснись столбика'}</p>
+        <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе{partTag}</span>}</p>
       </div>
     </div>
   </>
@@ -307,7 +302,7 @@ function slides({me:u,global:g},go){
       <i className="s1-block" aria-hidden="true"/>
       <div className="s1-main">
         <div className="s1-num"><BigNum n={u.n}/></div>
-        <div className="s1-sub">сообщений<br/>за период</div>
+        <div className="s1-sub">сообщений<br/>за этот год</div>
       </div>
       <div className="s1-facts">
         <span><b>#{u.rank}</b> по активности</span>
@@ -315,31 +310,31 @@ function slides({me:u,global:g},go){
         {u.first_ts&&<span>первое сообщение — <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</b></span>}
       </div>
     </div>)
-    s.push(<div className="hslide"><h2>Когда<br/>ты пишешь</h2><div className="hbody">
-      <HoursChart a={u.hours} localShift/>
+    s.push(<div className="hslide"><h2 className="hours-h">Твои<br/>активные часы</h2><div className="hbody">
+      <HoursChart a={u.hours}/>
       <div className="facts"><span>активных часов: <b>{u.hours.filter(Boolean).length}</b> из 24</span>{u.first_ts&&<span>первое сообщение: <b>{new Date(u.first_ts).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</b></span>}</div>
     </div></div>)
-    s.push(<div className="hslide"><h2>Твоё<br/>любимое</h2><div className="hbody two">
+    s.push(<div className="hslide"><h2>Твои<br/>каналы</h2><div className="hbody two">
       <FavCol label="Каналы" items={u.ch}/>
       <FavCol label="Слова" items={u.w} clip/>
     </div></div>)
     s.push(<div className="hslide chat"><div className="chat-l"><h2>Общение</h2>
-      <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u}/>:<b>{u.rp[0][0]}</b>} ({u.rp[0][1]})</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
+      <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u} extra={u.rp[0][1]}/>:<b>{u.rp[0][0]} · {u.rp[0][1]}</b>}</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
       </div><div className="hbody">
-      {u.best&&<details className="bestcard" open><summary>Лучшее сообщение</summary><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch} lg/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></details>}
+      {u.best&&<div className="bestcard"><p className="besttitle">Самое популярное сообщение</p><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch} lg/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></div>}
     </div></div>)
   }
-  if(u?.voice)s.push(<div className="hslide"><h2>Твой<br/>войс</h2><div className="hbody">
+  if(u?.voice)s.push(<div className="hslide"><h2 className="hours-h">Твоя<br/>активность<br/>в войсах</h2><div className="hbody">
     <div className="big"><BigNum n={u.voice.h} fmt={fh}/></div>
-    <div className="facts"><span>место <b>#{u.voice.rank}</b></span><span>сессий: <b>{u.voice.sessions}</b></span>{u.voice.top&&<span>чаще всего: <b>{u.voice.top}</b></span>}</div>
+    <div className="facts"><span>место <b>#{u.voice.rank}</b></span><span>сессий: <b>{u.voice.sessions}</b></span>{u.voice.top&&<span>любимый войс: <b>{u.voice.top}</b></span>}</div>
   </div></div>)
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
   s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
     <div className="big"><BigNum n={g.n}/></div>
-    <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b> · пик онлайна: <b>{g.voice.peak}</b></span></div>
+    <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
     <PeriodChart series={g.series} period={g.period} totals={{h:g.voice.h}}/>
   </div></div>)
-  s.push(<div className="hslide"><h2>Топ<br/>болтунов</h2><div className="hbody">
+  s.push(<div className="hslide"><h2>Топ<br/>чаттеров</h2><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
@@ -348,13 +343,11 @@ function slides({me:u,global:g},go){
     <List items={g.ch}/>
   </div></div>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
-    s.push(<div className="hslide"><h2>Твои<br/>3 связи</h2><div className="hbody">
-      <p>Кому ты отвечаешь и кто тебе чаще всего</p>
+    s.push(<div className="hslide"><h2>Твои<br/>связи</h2><div className="hbody">
       <Tri u={u} g={g}/>
     </div></div>)
-  if(g.graph)s.push(<div className="hslide graphslide"><h2>Кто с кем</h2><div className="hbody">
+  if(g.graph)s.push(<div className="hslide graphslide"><h2>Карта связей</h2><div className="hbody">
     <Graph g={g} me={u}/>
-    <p className="gcap">Чем толще линия, тем чаще отвечают друг другу. Коснись ноды</p>
   </div></div>)
   s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
     <List items={g.w}/>
@@ -363,7 +356,7 @@ function slides({me:u,global:g},go){
     <div className="thanks-nums">
       <div><b><BigNum n={g.n}/></b><small>сообщений</small></div>
       <div><b><BigNum n={g.members}/></b><small>человек</small></div>
-      <div><b><BigNum n={g.voice.h} dec={1}/></b><small>часов в голосовых</small></div>
+      <div><b><BigNum n={g.voice.h} dec={1}/></b><small>часов в войсах</small></div>
     </div>
     <button className="link thanks-out" onClick={go.out}>Выйти</button>
   </div>)

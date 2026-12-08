@@ -15,9 +15,9 @@ h2{font-size:clamp(28px,6vw,64px)}
 /* финальный слайд «Спасибо»: контент по центру высоты, три big-числа-колонки, на мобиле — столбиком */
 .hslide.thanks{grid-template-columns:1fr;align-content:center;gap:clamp(16px,4vh,40px);min-height:100%} /* тянем на всю высоту f-body — контент центрируется, планка не дёргается */
 .thanks-h{font-size:min(12.5vw,clamp(40px,7.5vw,104px))}
-.thanks-nums{display:grid;grid-template-columns:repeat(3,auto);gap:clamp(20px,6vw,80px);justify-content:start}
+.thanks-nums{display:grid;grid-template-columns:repeat(3,auto);gap:clamp(16px,4vw,48px);justify-content:start;max-width:100%}
 .thanks-nums>div{display:grid;gap:4px}
-.thanks-nums b{font-size:clamp(34px,7vw,110px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
+.thanks-nums b{font-size:clamp(32px,5.5vw,84px); /* меньше — иначе широкие числа (12 534,5) вылетают за блок */font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .thanks-nums small{color:var(--mute);font-size:13px}
 .thanks-out{justify-self:start}
 @media (max-width:760px){.thanks-nums{grid-template-columns:1fr;gap:22px}}
@@ -30,6 +30,7 @@ h2{font-size:clamp(28px,6vw,64px)}
 .hbody.wide{grid-column:1/-1}
 .hbody.two{grid-template-columns:1fr 1fr;gap:0 28px}
 .facts{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:12px;color:var(--mute);border-top:1px solid var(--line-soft);padding-top:10px}
+.chat .facts{gap:4px 12px} /* после чипа штатные 24px выглядят как дыра — ужал */
 .facts b{color:var(--fg);font-weight:700}
 @media (max-width:760px){.hslide{grid-template-columns:1fr;min-height:auto}.hbody.two{grid-template-columns:1fr;gap:0}}
 p{margin:6px 0}
@@ -81,20 +82,19 @@ p{margin:6px 0}
 .bbg-rxdot{flex:none}
 .bbg-rx i{width:11px;height:11px;border-radius:50%}
 .bestcard{margin:12px 0;text-align:left}
-.bestcard>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mute);margin-bottom:10px;user-select:none}
-.bestcard>summary:hover{color:var(--fg)}
+.bestcard>.besttitle{font-size:12px;font-weight:700;color:var(--mute);margin:0 0 10px}
 .bestcard[open] .bestrow{animation:best-in .35s ease-out}
 @keyframes best-in{from{opacity:0;transform:translateY(-6px)}}
 .bestrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
 /* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (7/12), по вертикали по центру */
-.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}
+.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
 .chat-l{display:grid;gap:14px;align-content:start}
 .chat h2{font-size:clamp(28px,4vw,56px)}
 .chat .bestcard{margin:0}
 /* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
-.bbg-msg--lg{width:100%;max-width:560px;padding:16px;gap:12px}
+.bbg-msg--lg{width:100%;max-width:560px;padding:20px;gap:14px;border-radius:10px}
 .bbg-msg--lg .av{width:56px;height:56px}
 .bbg-msg--lg .bbg-nm{font-size:18px}
 .bbg-msg--lg .bbg-ts,.bbg-msg--lg .bbg-ch{font-size:14px}
@@ -150,10 +150,12 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .favcol .fav-big{font-size:1.6em;font-weight:700}
 .favcol .fav-big>span{color:var(--accent)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--bg);border-radius:6px;padding:2px 8px 2px 3px;font-weight:700;vertical-align:middle}
-.chip b{opacity:.55;margin-left:1px}
+.chip b{margin-left:1px;color:#5C6296} /* серый, но контрастнее --mute на мягком фоне чипа */
 .rk{flex:none;width:26px;font-weight:800;color:var(--accent)}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .hslide .big{font-size:clamp(48px,7vw,110px)}
+.hslide .big+.facts{margin-top:10px} /* у big line-height .9 — глифы залезают на facts, нужен зазор */
+.hslide .hours-h{font-size:clamp(34px,5.5vw,72px)} /* на этом слайде заголовок не должен упираться в график; вес как у .hslide h2 */
 /* «Твои 3 связи»: ты слева крупно, три человека справа в столбик с полосами-долями */
 .tri{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px clamp(18px,3vw,40px);align-items:center;margin-top:6px}
 .tri-me{display:grid;justify-items:center;gap:6px;text-align:center}
@@ -179,6 +181,9 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .haxis span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mute)}
 .haxis i{width:1px;height:5px;background:var(--line)}
 .hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg)}
+/* значение периода появляется с фейдом при наведении (перемонтируется по key) */
+@keyframes hfade{from{opacity:0}}
+.hfade{display:inline-block;animation:hfade .25s ease-out}
 .hzone{margin:2px 0 0;font-size:12px;color:var(--mute)}
 @media (max-width:760px){.hchart{gap:1px}} /* зона нажатия у столбцов не уже ~14px на узких экранах */
 /* «Сервер в цифрах»: селектор месяц/неделя и два раздельных графика (текст — белые столбцы, войс — лавандовые).
@@ -206,7 +211,6 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;align-items:stretch}
 .graphslide .hbody{display:flex;flex-direction:column;min-height:0}
 .graphslide .graph{flex:1;min-height:0;height:auto}
-.gcap{margin:6px 0 0;font-size:13px;color:var(--mute)}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
 .gpan{cursor:grab;user-select:none}
 .ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden}
