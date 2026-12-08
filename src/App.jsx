@@ -274,10 +274,10 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
 
 // фон первого слайда: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
 // карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
-function BlurBg({top, me}){
+function BlurBg({top, me, gone}){
   if(!top?.length)return null
   const n = top.length
-  return <div className="blurbg">
+  return <div className={'blurbg'+(gone?' gone':'')}>
     {top.map((t,i)=>{
       const a = (i*137.5 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n
       const s = n > 1 ? 1.1 - 0.3*i/(n-1) : 1 // самое популярное крупнее
@@ -368,17 +368,23 @@ const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));i
 
 export default function App(){
   const[me,setMe]=useState(undefined),[r,setR]=useState(null),[i,setI]=useState(0)
+  // tr={from,dir} — состояние анимации листания: пока жив, оба слайда в кадре (уходящий + въезжающий)
+  const[tr,setTr]=useState(null)
+  const tmr=useRef()
   const q=new URLSearchParams(location.search),err=q.get('error'),as=q.get('as')
   useEffect(()=>{api('/api/me').then(setMe)},[])
-  // стрелки клавиатуры листают слайды, как кнопки ←/→
   const ns=r?slides(r).length:0
+  const nav=d=>{const to=Math.max(0,Math.min(ns-1,i+d));if(to===i)return
+    setTr({from:i,dir:d});clearTimeout(tmr.current);tmr.current=setTimeout(()=>setTr(null),400)
+    setI(to)}
+  // стрелки клавиатуры листают слайды, как кнопки ←/→
   useEffect(()=>{if(!ns)return
-    const kd=e=>{if(e.key==='ArrowLeft')setI(x=>Math.max(0,x-1));else if(e.key==='ArrowRight')setI(x=>Math.min(ns-1,x+1))}
+    const kd=e=>{if(e.key==='ArrowLeft')nav(-1);else if(e.key==='ArrowRight')nav(1)}
     window.addEventListener('keydown',kd)
-    return()=>window.removeEventListener('keydown',kd)},[ns])
-  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0);warm(d)})
+    return()=>window.removeEventListener('keydown',kd)},[ns,i])
+  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0);setTr(null);warm(d)})
   const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
-  const go={setI,out}
+  const go={setI:nav,out}
   let body
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<Gate error={err} me={null}>
@@ -391,7 +397,16 @@ export default function App(){
     <button className="gate-btn" onClick={start}>Получить рекап</button>
     <button className="link" onClick={out}>Выйти</button>
   </Gate>
-  else{const s=slides(r,go),p=r.global?.period
-    body=<>{i===0&&r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}<Frame n={i+1} total={s.length} me={r.me} period={p?`${dmy(p.from)}–${dmy(p.to)}`:''} key={i}>{s[i]}</Frame><div className="nav"><button disabled={!i} onClick={()=>setI(i-1)}>←</button>{i<s.length-1?<button onClick={()=>setI(i+1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div></>}
+  else{const s=slides(r,go),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
+    body=<>
+      {(i===0||tr?.from===0)&&r.me?.top&&<BlurBg top={r.me.top} me={r.me} gone={tr&&i!==0}/>}
+      <Frame n={i+1} total={s.length} me={r.me} period={fr}>
+        <div className="stage">
+          {tr&&<div className={'s-out '+(tr.dir>0?'l':'r')} aria-hidden="true">{s[tr.from]}</div>}
+          <div key={i} className={'s-in'+(tr?' '+(tr.dir>0?'r':'l'):'')}>{s[i]}</div>
+        </div>
+      </Frame>
+      <div className="nav"><button disabled={!i} onClick={()=>nav(-1)}>←</button>{i<s.length-1?<button onClick={()=>nav(1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div>
+    </>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

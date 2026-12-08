@@ -36,6 +36,18 @@ h2{font-size:clamp(28px,6vw,64px)}
 p{margin:6px 0}
 /* каркас слайда: тонкая линия сверху с метаданными, низ — планка со штрихкодом и номером */
 .frame{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto} /* 3 зоны: шапка, контент со скроллом внутри, планка прижата к низу */
+/* листание слайдов: оба в одной ячейке, уходящий уезжает за край, новый заезжает с противоположной. keyframed transform+opacity — дёшево */
+.stage{position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr);overflow-x:clip} /* анимируется только контент: шапка/планка фрейма неподвижны. overflow-x:clip — уезжающий слайд не рисует горизонтальный скролл */
+.stage>.s-in,.stage>.s-out{grid-area:1/1;min-height:0}
+.s-in.r{animation:slide-in-r .34s cubic-bezier(.2,.8,.2,1)}
+.s-in.l{animation:slide-in-l .34s cubic-bezier(.2,.8,.2,1)}
+.s-out{pointer-events:none}
+.s-out.l{animation:slide-out-l .34s cubic-bezier(.5,0,.75,.4) forwards}
+.s-out.r{animation:slide-out-r .34s cubic-bezier(.5,0,.75,.4) forwards}
+@keyframes slide-in-r{from{transform:translateX(12%);opacity:0}}
+@keyframes slide-in-l{from{transform:translateX(-12%);opacity:0}}
+@keyframes slide-out-l{55%{opacity:0}to{transform:translateX(-14%);opacity:0}} /* гасим к 55% — иначе тексты двух слайдов читаемо накладываются */
+@keyframes slide-out-r{55%{opacity:0}to{transform:translateX(14%);opacity:0}}
 .f-top,.f-bot{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--mute)}
 .f-top{border-top:1px solid var(--fg);border-bottom:1px solid var(--line-soft);padding:8px 2px}
 .f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* запас снизу под фикс-навигацию — высота планки одинакова на всех слайдах */
@@ -54,7 +66,8 @@ p{margin:6px 0}
 @media (max-width:600px){.s1-block{width:74%;height:46%;right:-10%}}
 /* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
 /* фоновые карточки на весь экран, самый нижний слой — всё остальное выше */
-.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .3s}
+.blurbg.gone{opacity:0} /* при уходе с 1-го слайда гасим, а не исчезаем резко */
 .bbg-card{position:absolute;left:50%;top:50%;will-change:transform,opacity;animation:bbg-in .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes bbg-in{from{transform:translate(0,0) scale(.3);opacity:0}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}}
 .bbg-float{filter:blur(6px);opacity:.6;animation:bbg-float var(--dur,8s) ease-in-out var(--del,0s) infinite alternate}
@@ -125,6 +138,8 @@ p{margin:6px 0}
 
 @media (max-width:600px){.bbg-float{filter:blur(4px)}}
 @media (prefers-reduced-motion:reduce){
+  .s-in.r,.s-in.l{animation:fade-in .15s linear}
+  .s-out.l,.s-out.r{animation:none;opacity:0}
   .bbg-card{animation:none;opacity:1;transform:translate(var(--dx),var(--dy)) scale(var(--s))}
   .bbg-float{animation:none}
   .elink{animation:none}
@@ -184,6 +199,7 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 /* значение периода появляется с фейдом при наведении (перемонтируется по key) */
 @keyframes hfade{from{opacity:0}}
 .hfade{display:inline-block;animation:hfade .25s ease-out}
+@keyframes fade-in{from{opacity:0}}
 .hzone{margin:2px 0 0;font-size:12px;color:var(--mute)}
 @media (max-width:760px){.hchart{gap:1px}} /* зона нажатия у столбцов не уже ~14px на узких экранах */
 /* «Сервер в цифрах»: селектор месяц/неделя и два раздельных графика (текст — белые столбцы, войс — лавандовые).
