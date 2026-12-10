@@ -229,7 +229,7 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graphslide .graph{flex:1;min-height:0;height:auto}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
 .gpan{cursor:grab;user-select:none}
-.ginfo{height:44px;line-height:22px;margin:8px 0 0;overflow:hidden}
+.ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
 .glabel{font:600 13px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px} /* 13px в units при масштабе ~0.93 даёт ≥12px на экране */
