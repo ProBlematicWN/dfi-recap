@@ -53,7 +53,6 @@ p{margin:6px 0}
 .f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* запас снизу под фикс-навигацию — высота планки одинакова на всех слайдах */
 .f-num{font-weight:700;font-size:12px;color:var(--fg)}
 .f-body{padding:28px 0;min-height:0;overflow-y:auto} /* при нехватке места скроллится только контент, планка на месте */
-.barcode{height:32px;width:auto;color:var(--fg);display:block;background:var(--bg)} /* сплошной фон под полосами: на 1-м слайде под ними светит размытая карточка */
 /* слайд 1: число во весь экран, розовый блок позади */
 .s1{position:relative;display:grid;gap:clamp(16px,3vh,32px);align-content:center;min-height:56vh;overflow-x:clip} /* блок торчит вправо до края экрана, дальше — клип без скролла */
 .s1-block{position:absolute;top:4%;right:-6%;width:min(58%,580px);height:62%;background:var(--accent);z-index:0}

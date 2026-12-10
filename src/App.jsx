@@ -107,24 +107,12 @@ function UserChip({user,extra}){
 import {SITE_TITLE, YEAR, TOP_LEFT} from './site.js'
 const GUILD=SITE_TITLE
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
-// штрихкод: полосы детерминированны из Discord ID (хэш строки → LCG), без random — один и тот же ID всегда один и тот же рисунок
-function Barcode({id}){
-  const b=useMemo(()=>{
-    let s=7
-    for(const c of String(id||'0'))s=(s*31+c.charCodeAt(0))>>>0
-    const r=()=>(s=(s*1664525+1013904223)>>>0)/4294967296
-    const bars=[];let x=0
-    while(x<110){const w=1+(r()*2|0);if(r()>.42)bars.push([x,w]);x+=w+1+(r()*2|0)}
-    return{bars,w:x}
-  },[id])
-  return <svg className="barcode" viewBox={`0 0 ${b.w} 24`} shapeRendering="crispEdges" aria-hidden="true">{b.bars.map(([x,w],k)=><rect key={k} x={x} width={w} height={24} fill="currentColor"/>)}</svg>
-}
-// каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка — номер и штрихкод
-function Frame({n,total,me,period,children}){
+// каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка с номером слайда
+function Frame({n,total,period,children}){
   return <div className="frame">
     <header className="f-top"><span>{TOP_LEFT}</span><span>{period}</span></header>
     <div className="f-body">{children}</div>
-    <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span><Barcode id={me?.id}/></footer>
+    <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span></footer>
   </div>
 }
 
@@ -136,7 +124,7 @@ function Gate({error,me,children}){
       <div className="gate-in">{children}</div>
       <i className="gate-block" aria-hidden="true"/>
     </div>
-    <footer className="f-bot"><span/><Barcode id={me?.id}/></footer>
+    <footer className="f-bot"><span/></footer>
   </div>
 }
 // молчуны — список в стиле «топ болтунов» (тrow/rk), по убыванию сообщений
@@ -173,7 +161,7 @@ export function Graph({g,me}){
     // пересечение отрезков строго внутри: рёбра с общей нодой пересечением не считаем
     const cross=(a,b,c,d)=>{const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)
       return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
-    // 8 детерминированных стартов (угол + LCG-джиттер, как в Barcode), у каждого 300 тиков;
+    // 8 детерминированных стартов (угол + LCG-джиттер от ID), у каждого 300 тиков;
     // берём раскладку с минимумом пересечений рёбер. Сам d3-force в 3.x тоже джиттерит своим lcg, без Math.random
     let best
     for(let k=0;k<8;k++){
@@ -416,7 +404,7 @@ export default function App(){
   else{const s=slides(r,go),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
     body=<>
       {(i===0||tr?.from===0)&&r.me?.top&&<BlurBg top={r.me.top} me={r.me} gone={tr&&i!==0}/>}
-      <Frame n={i+1} total={s.length} me={r.me} period={fr}>
+      <Frame n={i+1} total={s.length} period={fr}>
         <div className="stage">
           {tr&&<div className={'s-out '+(tr.dir>0?'l':'r')} aria-hidden="true">{s[tr.from]}</div>}
           <div key={i} className={'s-in'+(tr?' '+(tr.dir>0?'r':'l'):'')}>{s[i]}</div>
