@@ -164,27 +164,43 @@ export function Graph({g,me}){
     // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
     const vis=g.graph.e.filter(([a,b,w])=>ids.has(a)&&ids.has(b)&&w>1)
     const used=new Set(vis.flatMap(([a,b])=>[a,b]))
-    const maxN=Math.max(...g.graph.n.map(n=>n.n),1)
+    const maxN=Math.max(...g.graph.n.map(n=>n.n),1),maxW=Math.max(...vis.map(([,,w])=>w),1)
     // размеры в user-units подобраны под px-минимумы (аватар ≥32px, подпись ≥12px, тап ≥40px) на масштабе ~0.94 на 1440 и ~0.4 на 375
-    const nodes=g.graph.n.filter(n=>used.has(n.id)).map((n,i)=>({id:n.id,name:n.name,avatar:n.avatar,
-      r:20+14*Math.round(Math.sqrt(n.n/maxN)),x:Math.cos(i*2.4)*220,y:Math.sin(i*2.4)*220,
+    const nodes=g.graph.n.filter(n=>used.has(n.id)).map(n=>({id:n.id,name:n.name,avatar:n.avatar,
+      r:20+14*Math.round(Math.sqrt(n.n/maxN)),
       // половина ширины подписи по её реальной длине (cut обрывает на 12) — collide по бОльшей стороне, чтобы ники не наезжали
       hw:Math.min(cut(n.name).length,12)*(small?8.3:4.7)}))
-    const links=vis.map(([a,b,w])=>({source:a,target:b,w}))
-    if(nodes.length){
-      const sm=forceSimulation(nodes)
-        .force('link',forceLink(links).id(n=>n.id).distance(130))
-        .force('charge',forceManyBody().strength(-320))
-        .force('x',forceX(0).strength(0.04))
-        .force('y',forceY(0).strength(0.05))
-        .force('collide',forceCollide(n=>Math.max(n.r,R(n),n.hw)+12))
+    // пересечение отрезков строго внутри: рёбра с общей нодой пересечением не считаем
+    const cross=(a,b,c,d)=>{const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)
+      return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
+    // 8 детерминированных стартов (угол + LCG-джиттер, как в Barcode), у каждого 300 тиков;
+    // берём раскладку с минимумом пересечений рёбер. Сам d3-force в 3.x тоже джиттерит своим lcg, без Math.random
+    let best
+    for(let k=0;k<8;k++){
+      let s=(k+1)*2654435761>>>0
+      const rnd=()=>(s=(s*1664525+1013904223)>>>0)/4294967296
+      const ns=nodes.map((n,i)=>{const a=i*2.4+k*Math.PI/4,rad=170+rnd()*150
+        return{...n,x:Math.cos(a)*rad,y:Math.sin(a)*rad}})
+      const ls=vis.map(([a,b,w])=>({source:a,target:b,w}))
+      const sm=forceSimulation(ns)
+        .force('link',forceLink(ls).id(n=>n.id).distance(l=>50+10*Math.sqrt(l.w/maxW)).strength(0.35))
+        .force('charge',forceManyBody().strength(-400).distanceMax(1000))
+        .force('x',forceX(0).strength(0.07))
+        .force('y',forceY(0).strength(0.08))
+        .force('collide',forceCollide(n=>Math.max(R(n),n.hw)+6))
         .stop()
       for(let i=0;i<300;i++)sm.tick()
+      let c=0
+      for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const A=ls[i],B=ls[j]
+        if(A.source.id===B.source.id||A.source.id===B.target.id||A.target.id===B.source.id||A.target.id===B.target.id)continue
+        if(cross(A.source,A.target,B.source,B.target))c++}
+      if(!best||c<best.c)best={c,nodes:ns,links:ls}
     }
-    const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y)
+    const{nodes:ns,links:ls}=best
+    const xs=ns.map(n=>n.x),ys=ns.map(n=>n.y)
     const x0=xs.length?Math.min(...xs)-(small?100:75):-180,x1=xs.length?Math.max(...xs)+(small?100:75):180
     const y0=ys.length?Math.min(...ys)-(small?85:60):-180,y1=ys.length?Math.max(...ys)+(small?150:75):180
-    return{nodes,links,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id)).sort((a,b)=>b.n-a.n)}
+    return{nodes:ns,links:ls,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id)).sort((a,b)=>b.n-a.n)}
   },[g])
   const maxW=Math.max(...links.map(l=>l.w),1)
   const nbr=useMemo(()=>{if(!sel)return null
