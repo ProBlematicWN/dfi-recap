@@ -260,23 +260,22 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
-// фоновый водопад: размытые скелетоны «сообщений» из u.top колонками едут снизу вверх, шовlessly.
-// колонка = контент×2 и translateY(-50%) — второй копия встаёт ровно на первую; слои fixed, рендер один раз — водопад не сбрасывается между слайдами
+// фоновые снежинки: каждый скелетон «сообщения» из u.top дрейфует снизу вверх САМОСТОЯТЕЛЬНО — свой левый край, скорость, фаза и покачивание.
+// никаких колонок/строк; разброс — детерминированный джиттер от индексов (без Math.random, чтобы не мерцало при ререндерах)
 function BlurBg({top, me}){
   if(!top?.length)return null
-  const NC=4 // колонок; на мобиле css прячет лишние
+  const copies = 4 // снежинок на сообщение: плотность фона; на мобиле css прячет каждую вторую
+  // хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»
+  const h=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
   return <div className="blurbg">
-    {Array.from({length:NC},(_,c)=>{
-      const slice=top.filter((_,i)=>i%NC===c)
-      if(!slice.length)return null
-      const rep=Math.max(2,Math.ceil(1100/(230*slice.length))) // колонка выше вьюпорта, иначе в петле будет просвет
-      const half=Array.from({length:rep},()=>slice).flat()
-      return <div className="bbg-col" key={c} style={{'--dur':`${52+c*11}s`,'--del':`-${c*13}s`}}>
-        {[...half,...half].map((t,i)=>{
-          const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
-          return <MsgCard key={i} me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+c}/>
-        })}
-      </div>
+    {top.map((t,i)=>{
+      const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
+      return Array.from({length:copies},(_,k)=>{
+        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>h(i,k,s))
+        return <div className="bbg-flake" key={`${i}:${k}`} style={{left:`${a}%`, '--sw':`${(b2%90)-45}px`, '--dur':`${32+(c%26)}s`, '--rest':`${(e%70)-10}vh`, animationDelay:`-${d%40}s`}}>
+          <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
+        </div>
+      })
     })}
     <div className="bbg-veil"/>
   </div>
