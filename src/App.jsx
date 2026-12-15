@@ -6,21 +6,28 @@ const ru=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFract
 const fh=n=>n>=1?`${ru(n,1)} ч`:`${Math.round(n*60)} мин`
 const hh=i=>String(i).padStart(2,'0')
 const msgWord=n=>n%10===1&&n%100!==1?'сообщение':'сообщений'
-// счётчик: число «набегает» от 0 (~0.9s, ease-out). При prefers-reduced-motion — сразу готовое
+// счётчик: число «набегает» от 0 при попадании в вьютпорт (~0.9s, ease-out) — как на main, где слайд монтировался при листании.
+// При prefers-reduced-motion — сразу готовое
 function useCount(n){
-  const[v,setV]=useState(n)
-  useEffect(()=>{if(!n||matchMedia('(prefers-reduced-motion:reduce)').matches)return
-    let raf,t0
-    const step=t=>{t0??=t;const p=Math.min((t-t0)/900,1)
+  const rm=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches
+  const[v,setV]=useState(rm?n:0)
+  const ref=useRef(null)
+  useEffect(()=>{if(rm||!n)return
+    const el=ref.current;if(!el)return
+    let raf=0
+    const run=()=>{let t0;const step=t=>{t0??=t;const p=Math.min((t-t0)/900,1)
       setV(n*(1-Math.pow(1-p,3)))
       if(p<1)raf=requestAnimationFrame(step)}
-    raf=requestAnimationFrame(step)
-    return()=>cancelAnimationFrame(raf)},[n])
-  return v
+      setV(0);raf=requestAnimationFrame(step)}
+    // считаем только когда видно, иначе на скролл-странице забег бы отыграл вне экрана при загрузке; при повторном въезде — заново
+    const io=new IntersectionObserver(es=>es.forEach(e=>{cancelAnimationFrame(raf);if(e.isIntersecting)run()}),{threshold:.4})
+    io.observe(el)
+    return()=>{io.disconnect();cancelAnimationFrame(raf)}},[n])
+  return[v,ref]
 }
-// fmt — своя функция формата (напр. fh для «12.3 ч»), dec — знаков после запятой
-const BigNum=({n,fmt,dec})=>{const v=useCount(n)
-  return <>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</>}
+// fmt — своя функция формата (напр. fh для «12.3 ч*/), dec — знаков после запятой
+const BigNum=({n,fmt,dec})=>{const[v,ref]=useCount(n)
+  return <span ref={ref}>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</span>}
 // общий график по часам, время — UTC как есть
 function HoursChart({a}){
   const h=a
