@@ -14,7 +14,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     await p.click('button:has-text("Получить рекап")')
     await p.waitForSelector('.frame')
     await p.waitForTimeout(2200)
-    const cards = await p.locator('.bbg-card').count()
+    const cards = await p.locator('.bbg-msg').count() // скелетоны в колонках водопада
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     console.log(`${w}px case=${c}: карточек=${cards}, горизонт.скролл=${overflow}`)
     await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-case${c}.png`})

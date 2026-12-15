@@ -260,23 +260,22 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
-// фон, привязанный к слайду: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
-// слой фикс (не ездит за окном), но раскладка перестраивается под каждый слайд — переключение видно по фону.
-// карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
-function BlurBg({top, me, slide}){
+// фоновый водопад: размытые скелетоны «сообщений» из u.top колонками едут снизу вверх, шовlessly.
+// колонка = контент×2 и translateY(-50%) — второй копия встаёт ровно на первую; слои fixed, рендер один раз — водопад не сбрасывается между слайдами
+function BlurBg({top, me}){
   if(!top?.length)return null
-  const n = top.length
+  const NC=4 // колонок; на мобиле css прячет лишние
   return <div className="blurbg">
-    {top.map((t,i)=>{
-      const a = (i*137.5 + slide*97 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n, поворот на слайд
-      const s = n > 1 ? 1.1 - 0.3*i/(n-1) : 1 // самое популярное крупнее
-      const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
-      const st = {'--dx':`calc(${Math.cos(a).toFixed(3)} * min(46vw,640px))`, '--dy':`calc(${Math.sin(a).toFixed(3)} * min(40vh,460px))`,
-                  '--s':s, animationDelay:`${i*120}ms`}
-      return <div className="bbg-card" key={`${slide}:${i}`} style={st}>
-        <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
-          <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+t.rx}/>
-        </div>
+    {Array.from({length:NC},(_,c)=>{
+      const slice=top.filter((_,i)=>i%NC===c)
+      if(!slice.length)return null
+      const rep=Math.max(2,Math.ceil(1100/(230*slice.length))) // колонка выше вьюпорта, иначе в петле будет просвет
+      const half=Array.from({length:rep},()=>slice).flat()
+      return <div className="bbg-col" key={c} style={{'--dur':`${52+c*11}s`,'--del':`-${c*13}s`}}>
+        {[...half,...half].map((t,i)=>{
+          const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
+          return <MsgCard key={i} me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+c}/>
+        })}
       </div>
     })}
     <div className="bbg-veil"/>
@@ -471,7 +470,7 @@ export default function App(){
   </Gate>
   else{const s=slides(r,go,ev,scrollRef),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
     body=<>
-      {r.me?.top&&<BlurBg top={r.me.top} me={r.me} slide={i}/>}
+      {r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}
       <Frame period={fr} scrollRef={scrollRef}>
         {s.map((x,j)=>x.type===EventsSec?cloneElement(x,{num:j+1,total:s.length}):<section className="sec" key={j}><div className="sec-c">{x}</div><footer className="f-bot"><span className="f-num">{hh(j+1)} / {hh(s.length)}</span></footer></section>)}
       </Frame>
