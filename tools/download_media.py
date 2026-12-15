@@ -62,6 +62,9 @@ def main():
         sys.exit('нет data/recap.json — сначала python3 tools/build_recap.py exports voice_stats.json')
     atts = need()
     print(f'медиа в рекапе: {len(atts)}')
+    # защита от стирания: если вложе́ний не нашлось (экспорты убрали), а media/ не пуст — выходим, иначе очистка снесёт всё скачанное
+    if not atts and next(MEDIA.glob('*'), None):
+        sys.exit('в рекапе/экспортах нет вложений, а media/ не пуст — выхожу, ничего не трогаю')
     MEDIA.mkdir(exist_ok=True)
     manifest, ok, fail = {}, 0, 0
     with ThreadPoolExecutor(8) as pool:
