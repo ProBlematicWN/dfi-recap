@@ -39,12 +39,12 @@ p{margin:6px 0}
 /* пагинация слайдов: .f-body — скроллер со scroll-snap, каждая секция — один слайд.
    .in (IntersectionObserver) — слайд въехал в вьюпорт, контент поднимается снизу (адаптация парной колоды .s-in/.s-out под скролл) */
 .sec{scroll-snap-align:start;scroll-snap-stop:always;min-height:100%;display:flex;flex-direction:column;padding:28px 0}
-.sec>*{flex:1} /* контент слайда тянется на высоту секции — как в старой колоде .stage заполнял ячейку */
+.sec>.sec-c{flex:1;min-height:0;display:flex;flex-direction:column}.sec-c>*{flex:1}.sec>.f-bot{flex:none} /* контент тянется на высоту секции, нижняя рамка — часть слайда */
 .sec.in>*{animation:s-in .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes s-in{from{opacity:0;transform:translateY(18px)}}
 .f-top,.f-bot{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--mute)}
 .f-top{border-top:1px solid var(--fg);border-bottom:1px solid var(--line-soft);padding:8px 2px}
-.f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* запас снизу под фикс-навигацию — высота планки одинакова на всех слайдах */
+.f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* нижняя рамка с номером — часть слайда; запас снизу под фикс-навигацию */
 .f-num{font-weight:700;font-size:12px;color:var(--fg)}
 .f-body{min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain} /* скроллер слайдов: вертикальный скролл со снапом; паддинги переехали в .sec-секции — так каждый слайд снапится одинаково */
 /* слайд 1: число во весь экран, розовый блок позади */
@@ -59,9 +59,7 @@ p{margin:6px 0}
 @media (max-width:600px){.s1-block{width:74%;height:46%;right:-10%}}
 /* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
 /* фоновые карточки на весь экран, самый нижний слой — всё остальное выше */
-.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .3s}
-.blurbg.gone{opacity:0} /* при уходе с 1-го слайда гасим, а не исчезаем резко */
-.blurbg.gone .bbg-float{animation-play-state:paused} /* спрятанным карточкам не жжём кадры */
+.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0} /* слой фикс — за окном не ездит; раскладку перестраивает BlurBg под каждый слайд */
 .bbg-card{position:absolute;left:50%;top:50%;will-change:transform,opacity;animation:bbg-in .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes bbg-in{from{transform:translate(0,0) scale(.3);opacity:0}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}}
 .bbg-float{filter:blur(6px);opacity:.6;animation:bbg-float var(--dur,8s) ease-in-out var(--del,0s) infinite alternate}
@@ -240,6 +238,7 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-prog{height:2px;background:var(--line-soft)}
 .ev-prog i{display:block;height:100%;width:0;background:var(--accent)}
 .ev-hint{margin:0;font-size:11px;color:var(--mute);text-align:center;letter-spacing:.08em;text-transform:uppercase}
+.ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
 .gpan{cursor:grab;user-select:none}
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}

@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState,cloneElement} from 'react'
 import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 // единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
@@ -107,12 +107,11 @@ function UserChip({user,extra}){
 import {SITE_TITLE, YEAR, TOP_LEFT} from './site.js'
 const GUILD=SITE_TITLE
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
-// каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка с номером слайда
-function Frame({n,total,period,scrollRef,children}){
+// каркас слайда: сверху фикс-шапка с мета-строкой; нижняя рамка с номером — часть каждого слайда (в .sec), едет вместе с ним
+function Frame({period,scrollRef,children}){
   return <div className="frame">
     <header className="f-top"><span>{TOP_LEFT}</span><span>{period}</span></header>
     <div className="f-body" ref={scrollRef}>{children}</div>
-    <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span></footer>
   </div>
 }
 
@@ -283,19 +282,20 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
-// фон первого слайда: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
+// фон, привязанный к слайду: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
+// слой фикс (не ездит за окном), но раскладка перестраивается под каждый слайд — переключение видно по фону.
 // карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
-function BlurBg({top, me, gone}){
+function BlurBg({top, me, slide}){
   if(!top?.length)return null
   const n = top.length
-  return <div className={'blurbg'+(gone?' gone':'')}>
+  return <div className="blurbg">
     {top.map((t,i)=>{
-      const a = (i*137.5 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n
+      const a = (i*137.5 + slide*97 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n, поворот на слайд
       const s = n > 1 ? 1.1 - 0.3*i/(n-1) : 1 // самое популярное крупнее
       const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
       const st = {'--dx':`calc(${Math.cos(a).toFixed(3)} * min(46vw,640px))`, '--dy':`calc(${Math.sin(a).toFixed(3)} * min(40vh,460px))`,
                   '--s':s, animationDelay:`${i*120}ms`}
-      return <div className="bbg-card" key={i} style={st}>
+      return <div className="bbg-card" key={`${slide}:${i}`} style={st}>
         <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
           <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+t.rx}/>
         </div>
@@ -308,7 +308,7 @@ function BlurBg({top, me, gone}){
 const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь']
 // «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок.
 // Высота секции = вьюпорт + горизонтальный оверфлоу трека (считаем сами), внутри — липкая пин-шапка
-function EventsSec({events,scrollRef}){
+function EventsSec({events,scrollRef,num,total}){
   const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null),progRef=useRef(null)
   // раскидываем события по месяцам; год — самый частый среди событий, иначе год сайта
   const{months,year}=useMemo(()=>{
@@ -360,6 +360,7 @@ function EventsSec({events,scrollRef}){
       </div>
       <div className="ev-prog"><i ref={progRef}/></div>
       <p className="ev-hint">скролл вниз — год едет вбок</p>
+      <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
     </div>
   </section>
 }
@@ -492,9 +493,9 @@ export default function App(){
   </Gate>
   else{const s=slides(r,go,ev,scrollRef),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
     body=<>
-      {r.me?.top&&<BlurBg top={r.me.top} me={r.me} gone={i!==0}/>}
-      <Frame n={i+1} total={s.length} period={fr} scrollRef={scrollRef}>
-        {s.map((x,j)=>x.type===EventsSec?x:<section className="sec" key={j}>{x}</section>)}
+      {r.me?.top&&<BlurBg top={r.me.top} me={r.me} slide={i}/>}
+      <Frame period={fr} scrollRef={scrollRef}>
+        {s.map((x,j)=>x.type===EventsSec?cloneElement(x,{num:j+1,total:s.length}):<section className="sec" key={j}><div className="sec-c">{x}</div><footer className="f-bot"><span className="f-num">{hh(j+1)} / {hh(s.length)}</span></footer></section>)}
       </Frame>
       <div className="nav"><button disabled={!i} onClick={()=>goTo(i-1)}>←</button>{i<s.length-1?<button onClick={()=>goTo(i+1)}>→</button>:<button onClick={()=>goTo(0)}>В начало</button>}</div>
     </>}
