@@ -23,13 +23,19 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
       for (let k = 1; k < 40; k++) {
         const next = p.locator('.nav button').nth(1)
         if (!await next.isVisible().catch(() => false)) break
-        const label = await next.textContent()
+        if (await next.textContent() !== '→') break // «В начало» — конец, не кликаем
         await next.click()
-        await p.waitForTimeout(120)
+        // плавный скролл: ждём, пока .f-body доедет, иначе снимем в полёте
+        let prev = -1, stable = 0
+        for (let t = 0; t < 25; t++) {
+          await p.waitForTimeout(80)
+          const top = await p.$eval('.f-body', el => el.scrollTop)
+          if (top === prev) { if (++stable >= 3) break } else stable = 0
+          prev = top
+        }
         const ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
         if (ov) console.log(`${w}px слайд ${k + 2}: ГОРИЗОНТАЛЬНЫЙ СКРОЛЛ`)
         await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-${String(k + 2).padStart(2, '0')}.png`})
-        if (label !== '→') break
       }
     }
     await p.close()

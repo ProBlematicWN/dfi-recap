@@ -21,6 +21,12 @@ app.get('/api/recap', (req, res) => {
   if (me.best) me.best.link = 'https://example.com'
   res.json({me, global: D.global})
 })
+// события года — как на проде, из data/events.json (читаем на каждый запрос: правки видны без рестарта)
+app.get('/api/events', (req, res) => {
+  let E = {events: []}
+  try { E = JSON.parse(fs.readFileSync('data/events.json', 'utf-8')) } catch {}
+  res.json(E)
+})
 const FAKE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="140"><rect width="200" height="140" fill="#6655aa"/><circle cx="60" cy="70" r="40" fill="#aa88dd"/><rect x="110" y="40" width="70" height="60" rx="8" fill="#44ddaa"/></svg>'
 app.get('/media/:id', (req, res) => res.type('image/svg+xml').send(FAKE_SVG))
 app.use(express.static('dist'))

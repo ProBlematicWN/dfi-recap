@@ -5,6 +5,7 @@ import path from 'node:path'
 const {DISCORD_CLIENT_ID:ID,DISCORD_CLIENT_SECRET:SECRET,GUILD_ID,REDIRECT_URI,SESSION_SECRET,PORT=3000,DATA_FILE='data/recap.json'}=process.env
 const DATA=JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))
 const MEDIA=fs.existsSync('media/manifest.json')?JSON.parse(fs.readFileSync('media/manifest.json','utf8')):{}
+const EVENTS=fs.existsSync('data/events.json')?JSON.parse(fs.readFileSync('data/events.json','utf8')):{events:[]}
 const sign=v=>crypto.createHmac('sha256',SESSION_SECRET).update(v).digest('base64url')
 const pack=o=>{const b=Buffer.from(JSON.stringify(o)).toString('base64url');return b+'.'+sign(b)}
 const unpack=s=>{if(!s)return;const[b,g]=s.split('.');if(!g||g.length!==sign(b).length||!crypto.timingSafeEqual(Buffer.from(g),Buffer.from(sign(b))))return;const o=JSON.parse(Buffer.from(b,'base64url'));return o.exp>Date.now()?o:undefined}
@@ -33,6 +34,8 @@ app.get('/auth/callback',async(req,res)=>{
 const auth=(req,res,next)=>{const s=unpack(cookies(req).s);if(!s)return res.status(401).json({error:'unauth'});req.user=s;next()}
 app.get('/api/me',auth,(req,res)=>res.json(req.user))
 app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?DATA.users[q]||Object.values(DATA.users).find(u=>u.name&&u.name.toLowerCase()===String(q).toLowerCase())||null:DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
+// события года — отдельный файл (переживает пересборку рекапа), формат в AGENTS.md
+app.get('/api/events',auth,(req,res)=>res.json(EVENTS))
 app.get('/media/:id',auth,(req,res)=>{const m=MEDIA[req.params.id];if(!m)return res.status(404).end();res.sendFile(path.resolve('media',m.file))})
 app.post('/auth/logout',(req,res)=>{setC(res,'s','',0);res.json({ok:1})})
 app.use(express.static('dist'))
