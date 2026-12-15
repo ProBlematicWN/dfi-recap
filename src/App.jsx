@@ -468,7 +468,6 @@ export default function App(){
       <Frame period={fr} scrollRef={scrollRef}>
         {s.map((x,j)=>x.type===EventsSec?cloneElement(x,{num:j+1,total:s.length}):<section className="sec" key={j}><div className="sec-c">{x}</div><footer className="f-bot"><span className="f-num">{hh(j+1)} / {hh(s.length)}</span></footer></section>)}
       </Frame>
-      <div className="nav"><button disabled={!i} onClick={()=>goTo(i-1)}>←</button>{i<s.length-1?<button onClick={()=>goTo(i+1)}>→</button>:<button onClick={()=>goTo(0)}>В начало</button>}</div>
     </>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

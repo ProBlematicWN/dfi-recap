@@ -44,7 +44,7 @@ p{margin:6px 0}
 @keyframes s-in{from{opacity:0;transform:translateY(18px)}}
 .f-top,.f-bot{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--mute)}
 .f-top{border-top:1px solid var(--fg);border-bottom:1px solid var(--line-soft);padding:8px 2px}
-.f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* нижняя рамка с номером — часть слайда; запас снизу под фикс-навигацию */
+.f-bot{border-top:1px solid var(--fg);padding:10px 2px 24px} /* нижняя рамка с номером — часть слайда */
 .f-num{font-weight:700;font-size:12px;color:var(--fg)}
 .f-body{min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain} /* скроллер слайдов: вертикальный скролл со снапом; паддинги переехали в .sec-секции — так каждый слайд снапится одинаково */
 /* слайд 1: число во весь экран, розовый блок позади */
@@ -138,8 +138,6 @@ p{margin:6px 0}
   .hcol i,.bestcard[open] .bestrow,.tri-bar i{animation:none}
 }
 /* навигация прижата к низу экрана; номер слайда живёт в планке фрейма, здесь его нет */
-.nav{position:fixed;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:min(1040px,calc(100vw - 48px));display:flex;justify-content:space-between;align-items:center;gap:8px}
-.nav button{min-width:44px;height:44px;padding:0 16px;background:var(--bg);border:1px solid var(--line);font-size:17px;display:grid;place-items:center}
 .btn,button{background:transparent;color:var(--fg);border:1px solid var(--fg);border-radius:0;padding:10px 18px;font:700 14px var(--ff);cursor:pointer;text-decoration:none;transition:background .12s,color .12s}
 button:hover:not(:disabled),.btn:hover{background:var(--fg);color:var(--bg)}
 button:active:not(:disabled),.btn:active{transform:translateY(1px)}

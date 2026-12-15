@@ -21,10 +21,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     // остальные слайды: кликаем вправо и снимаем каждый (только при полном наборе карточек, чтобы не плодить файлы)
     if (c === '8') {
       for (let k = 1; k < 40; k++) {
-        const next = p.locator('.nav button').nth(1)
-        if (!await next.isVisible().catch(() => false)) break
-        if (await next.textContent() !== '→') break // «В начало» — конец, не кликаем
-        await next.click()
+        await p.keyboard.press('ArrowRight')
         // плавный скролл: ждём, пока .f-body доедет, иначе снимем в полёте
         let prev = -1, stable = 0
         for (let t = 0; t < 25; t++) {
@@ -36,6 +33,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
         const ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
         if (ov) console.log(`${w}px слайд ${k + 2}: ГОРИЗОНТАЛЬНЫЙ СКРОЛЛ`)
         await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-${String(k + 2).padStart(2, '0')}.png`})
+        if (await p.$eval('.f-body', el => el.scrollTop >= el.scrollHeight - el.clientHeight - 2)) break // дошли до конца
       }
     }
     await p.close()
