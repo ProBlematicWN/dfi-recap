@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWISS C — постер (как референс)</title>
+<style>
+:root{--paper:#F7F5F0;--ink:#0B1038;--acc:#EA1E63;--mute:#8A8894;--hair:rgba(11,16,56,.25)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 "Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;-webkit-font-smoothing:antialiased}
+.screen{min-height:100vh;max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:flex;flex-direction:column;gap:14px;border-bottom:1px solid var(--hair)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.title{font-size:clamp(56px,11.5vw,170px);font-weight:800;letter-spacing:-.045em;line-height:.88}
+.title span{color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.cols>div{padding:8px 14px 8px 0;font-size:11px;line-height:1.4;color:var(--mute)}
+.cols>div+div{border-left:1px solid var(--hair);padding-left:14px}
+.cols b{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}
+.hero{position:relative;flex:1;min-height:52vh;background:var(--acc);overflow:hidden}
+.hero .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(11,16,56,.5) 1.1px,transparent 1.3px);background-size:7px 7px}
+.hero .num{position:absolute;right:3%;bottom:-2%;font-size:clamp(140px,26vw,340px);font-weight:800;letter-spacing:-.05em;line-height:.8;color:var(--paper)}
+.hero .who{position:absolute;left:4%;top:6%;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--paper)}
+.side{position:absolute;right:0;top:0;bottom:0;width:5.5%;background:var(--ink)}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:11px;color:var(--mute)}
+.foot b{color:var(--ink)}
+.bar{width:112px;height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 6px,transparent 6px 10px)}
+@media (max-width:760px){.cols{grid-template-columns:1fr 1fr}.hero .num{font-size:34vw}}
+</style>
+</head>
+<body>
+
+<section class="screen">
+  <div class="top"><span>dfi server</span><span style="color:var(--mute)">что-то странное</span><span>©2026</span></div>
+  <h1 class="title">DFI RECAP <span>2026</span></h1>
+  <div class="cols">
+    <div><b>94 сообщения</b>ранг 39/81 · 24 упоминания · 6 реакций принято</div>
+    <div><b>8.9 часов войса</b>18 сессий · топ: никита гей 5 (новая глава)</div>
+    <div><b>🦴「zapiździewie」</b>85 из 94 сообщений в одном канале</div>
+    <div><b>typography.</b>швейцарский стиль · сетка · хельветика</div>
+  </div>
+  <div class="hero">
+    <div class="dots"></div>
+    <div class="who">andrusha986 — голос сервера</div>
+    <div class="num">94</div>
+    <div class="side"></div>
+  </div>
+  <div class="foot"><b>01 / 12</b><span>05.12.2026 / made with love</span><span class="bar"></span></div>
+</section>
+
+<section class="screen">
+  <div class="top"><span>общение</span><span>самое популярное</span><span style="color:var(--acc)">❤ 2</span></div>
+  <h1 class="title" style="font-size:clamp(44px,8vw,120px)">Обще<span>ние</span></h1>
+  <div class="hero" style="min-height:40vh">
+    <div class="dots"></div>
+    <div class="who" style="max-width:30ch">IMG_20260601_133851_821.jpg · 06.06.2026 · 🦴「zapiździewie」</div>
+    <div class="num" style="font-size:clamp(90px,16vw,220px)">❤2</div>
+    <div class="side"></div>
+  </div>
+  <div class="foot"><b>04 / 12</b><span>отвечал чаще всего: 16x9</span><span class="bar"></span></div>
+</section>
+
+<section class="screen">
+  <div class="top"><span>итог года</span><span>andrusha986</span><span>©2026</span></div>
+  <h1 class="title" style="font-size:clamp(44px,8.5vw,128px)">Спасибо,<br>что ты <span>здесь</span></h1>
+  <div class="cols" style="border-bottom:0">
+    <div><b style="font-size:clamp(40px,6vw,84px);color:var(--acc)">94</b>сообщения</div>
+    <div><b style="font-size:clamp(40px,6vw,84px);color:var(--acc)">8.9</b>часов в войсе</div>
+    <div><b style="font-size:clamp(40px,6vw,84px);color:var(--acc)">24</b>упоминания</div>
+    <div><b>dfi 2026</b>до встречи в следующем</div>
+  </div>
+  <div class="foot"><b>12 / 12</b><span>05.12.2026</span><span class="bar"></span></div>
+</section>
+
+</body>
+</html>

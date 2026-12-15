@@ -24,7 +24,7 @@ h2{font-size:clamp(28px,6vw,64px)}
 /* на последнем слайде штрихкод не под навигацией: отступ под фиксированные кнопки */
 
 /* обычный слайд: огромный заголовок слева, факт-блок справа (на мобильных — колонкой) */
-.hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:start;min-height:56vh}
+.hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:center;min-height:56vh} /* контент по вертикали в центре слайда — не липнет к верху на пустых слайдах */
 .hslide h2{font-size:clamp(40px,7.5vw,104px);letter-spacing:-.04em}
 .hbody{display:grid;align-content:start;gap:14px;min-width:0}
 .hbody.wide{grid-column:1/-1}
@@ -227,9 +227,9 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-t h2{font-size:clamp(28px,4.5vw,56px)}
 .ev-t span{font-size:12px;font-weight:700;color:var(--mute)}
 .ev-track{flex:1;min-height:0;display:flex;gap:clamp(16px,2.5vw,36px);align-items:stretch;will-change:transform}
-.ev-month{flex:none;width:min(320px,68vw);display:flex;flex-direction:column;gap:10px;min-width:0}
+.ev-month{flex:none;width:min(320px,68vw);display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center} /* месяц по центру пина, а не прижат к верху */
 .ev-mh{margin:0;font-size:clamp(20px,2.6vw,32px);font-weight:800;letter-spacing:-.03em;border-bottom:1px solid var(--line);padding-bottom:6px}
-.ev-evs{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+.ev-evs{display:flex;flex-direction:column;gap:8px;min-width:0} /* без flex:1 — иначе заползает на всю высоту месяца и justify-content месяца бессмыслен */
 .ev-ev{border:1px solid var(--line-soft);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left}
 .ev-ev time{font-size:11px;font-weight:700;color:var(--accent)}
 .ev-ev b{font-size:15px;line-height:1.25}
