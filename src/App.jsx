@@ -142,13 +142,6 @@ export function Graph({g,me}){
   // радиус отрисовки (на мобиле крупнее) и зона нажатия ≥40px на экране
   const R=n=>small?Math.max(n.r*2,42):n.r
   const HR=n=>small?Math.max(R(n),54):Math.max(n.r,26)
-  // пан/зум «как карта»: свой viewBox поверх базового, колёсик/щипок — зум к курсору, драг — сдвиг
-  const svgRef=useRef(null)
-  const[vw,stVw]=useState(null)
-  // ref-зеркало viewBox: wheel-обработчик — замыкание в effect, обновления state он не видит
-  const vwR=useRef(null)
-  const setVw=v=>{const nv=typeof v==='function'?v(vwR.current):v;vwR.current=nv;stVw(nv)}
-  const drag=useRef(null)
   const{nodes,links,vb,silent}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
     // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
@@ -203,31 +196,9 @@ export function Graph({g,me}){
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
-  // зум колёсиком: wheel нужен non-passive, чтобы preventDefault не ронял прокрутку страницы
-  useEffect(()=>{const el=svgRef.current;if(!el||!vb)return
-    const wh=e=>{const b=vwR.current||vb,f=e.deltaY<0?0.85:1.18,w=Math.min(vb.w,Math.max(vb.w/6,b.w*f))
-      // дальше дефолта не отдаляем, на пределе зума — отдаём колесо странице: иначе слайд нельзя проскроллить мимо
-      if(Math.abs(w-b.w)<.5)return
-      e.preventDefault()
-      const k=w/b.w
-      // курсор в единицах viewBox через CTM — якорь зума под курсором даже при letterbox
-      const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(el.getScreenCTM().inverse())
-      setVw({x0:pt.x-(pt.x-b.x0)*k,y0:pt.y-(pt.y-b.y0)*k,w,h:b.h*k})}
-    el.addEventListener('wheel',wh,{passive:false})
-    return()=>el.removeEventListener('wheel',wh)},[vb])
-  // svg letterboxит viewBox (meet), поэтому экран px делим на масштаб из CTM — иначе скорость пана не равна скорости курсора.
-  // масштаб берём один раз при нажатии: CTM включает текущий viewBox, и пересчёт на каждом move дал бы петлю обратной связи
-  const pd=e=>{drag.current={x:e.clientX,y:e.clientY,s:svgRef.current.getScreenCTM().a,b:vw||vb,moved:false}}
-  const pm=e=>{const d=drag.current;if(!d)return
-    if(!d.moved&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<5)return
-    d.moved=true
-    // захват только после порога: иначе он перенаправит pointerup и тап по ноде перестанет выбирать
-    svgRef.current.setPointerCapture(e.pointerId)
-    setVw({x0:d.b.x0-(e.clientX-d.x)/d.s,y0:d.b.y0-(e.clientY-d.y)/d.s,w:d.b.w,h:d.b.h})}
+  // без зума/пана: svg letterboxит vb целиком (preserveAspectRatio meet) — граф всегда влезает в экран
   return <>
-    <svg ref={svgRef} className="graph gpan" viewBox={`${(vw||vb).x0} ${(vw||vb).y0} ${(vw||vb).w} ${(vw||vb).h}`}
-      onPointerDown={pd} onPointerMove={pm} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}
-      onDoubleClick={()=>setVw(null)}>
+    <div className="gwrap"><svg className="graph" viewBox={`${vb.x0} ${vb.y0} ${vb.w} ${vb.h}`}>
       {links.map((l,i)=>{const t=l.w/maxW,mine=!sel&&me?.id&&(l.source.id===me.id||l.target.id===me.id),on=sel&&(l.source.id===sel||l.target.id===sel)
         return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
           strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
@@ -236,14 +207,14 @@ export function Graph({g,me}){
       {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
-        onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
+        onPointerUp={e=>e.pointerType!=='mouse'&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={R(n)}/></clipPath></defs>
         <circle r={HR(n)} fill="transparent" stroke="none"/>
         <image href={n.avatar} x={-R(n)} y={-R(n)} width={2*R(n)} height={2*R(n)} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
         <circle r={R(n)} fill="none" stroke={sel===n.id||(!sel&&n.id===me?.id)?'var(--accent)':'var(--line)'} strokeWidth={(sel===n.id||(!sel&&n.id===me?.id))?2.5:1}/>
         <text className="glabel" y={R(n)+(small?36:17)} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
-    </svg>
+    </svg></div>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
     {silent.length>0&&<MuteList silent={silent}/>}
   </>

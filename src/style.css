@@ -216,9 +216,12 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:pan-y;border:1px solid var(--line-soft);border-radius:16px} /* pan-y: вертикальный свайп листает слайды, горизонтальный драг панорамирует граф */
 /* «Кто с кем»: заголовок слева, граф справа на ~2/3 и почти во всю высоту слайда */
 /* слайд тянется на всю высоту f-body: рамка графа забирает свободное место, молчуны/подпись — своя высота */
-.graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;align-items:stretch}
-.graphslide .hbody{display:flex;flex-direction:column;min-height:0}
-.graphslide .graph{flex:1;min-height:0;height:auto}
+/* min-height:0 — иначе flex-item не сжимается ниже intrinsic-height svg и граф лезет за секцию */
+.graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;align-items:stretch}
+.graphslide .hbody{display:flex;flex-direction:column;min-height:0;position:relative}
+/* svg absolute в gwrap — иначе его intrinsic-aspect height раздувает секцию (.sec min-height, не height) и граф не влезает в экран */
+.graphslide .gwrap{position:relative;flex:1;min-height:0}
+.graphslide .graph{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
 /* «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок (высоту и сдвиг считает EventsSec) */
 .ev-sec{scroll-snap-align:start} /* без snap-stop: секция выше вьюпорта — внутри можно остановиться */
@@ -239,7 +242,6 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-prog i{display:block;height:100%;width:0;background:var(--accent)}
 .ev-hint{margin:0;font-size:11px;color:var(--mute);text-align:center;letter-spacing:.08em;text-transform:uppercase}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
-.gpan{cursor:grab;user-select:none}
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
