@@ -262,9 +262,9 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
 
 // фоновые снежинки: каждый скелетон «сообщения» из u.top дрейфует снизу вверх САМОСТОЯТЕЛЬНО — свой левый край, скорость, фаза и покачивание.
 // никаких колонок/строк; разброс — детерминированный джиттер от индексов (без Math.random, чтобы не мерцало при ререндерах)
-function BlurBg({top, me}){
+function BlurBg({top}){
   if(!top?.length)return null
-  const copies = 4 // снежинок на сообщение: плотность фона; на мобиле css прячет каждую вторую
+  const copies = top.length > 10 ? 2 : 4 // снежинок на сообщение: плотность фона; когда сообщений много — кладём по 2, чтобы карточек не множились; на мобиле css прячет каждую вторую
   // хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»
   const h=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
   return <div className="blurbg">
@@ -273,7 +273,7 @@ function BlurBg({top, me}){
       return Array.from({length:copies},(_,k)=>{
         const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>h(i,k,s))
         return <div className="bbg-flake" key={`${i}:${k}`} style={{left:`${a}%`, '--sw':`${(b2%90)-45}px`, '--dur':`${32+(c%26)}s`, '--rest':`${(e%70)-10}vh`, animationDelay:`-${d%40}s`}}>
-          <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
+          <MsgCard me={t.author} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
         </div>
       })
     })}
@@ -469,7 +469,7 @@ export default function App(){
   </Gate>
   else{const s=slides(r,go,ev,scrollRef),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
     body=<>
-      {r.me?.top&&<BlurBg top={r.me.top} me={r.me}/>}
+      {r.me?.top&&<BlurBg top={r.me.top}/>}
       <Frame period={fr} scrollRef={scrollRef}>
         {s.map((x,j)=>x.type===EventsSec?cloneElement(x,{num:j+1,total:s.length}):<section className="sec" key={j}><div className="sec-c">{x}</div><footer className="f-bot"><span className="f-num">{hh(j+1)} / {hh(s.length)}</span></footer></section>)}
       </Frame>
