@@ -51,14 +51,18 @@ p{margin:6px 0}
 .f-body{min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain} /* скроллер слайдов: вертикальный скролл со снапом; паддинги переехали в .sec-секции — так каждый слайд снапится одинаково */
 /* слайд 1: число во весь экран, розовый блок позади */
 .s1{position:relative;display:grid;gap:clamp(16px,3vh,32px);align-content:center;min-height:56vh;overflow-x:clip} /* блок торчит вправо до края экрана, дальше — клип без скролла */
-.s1-block{position:absolute;top:4%;right:-6%;width:min(58%,580px);height:62%;background:var(--accent);z-index:0}
+/* блок делит вертикальную центральную ось с кластером числа — иначе он «висит» отдельно от контента */
+.s1-block{position:absolute;top:50%;transform:translateY(-50%);right:-2%;width:min(58%,580px);height:62%;background:var(--accent);z-index:0}
 /* подложки нет: читаемость числа держат карточки BlurBg на нижнем слое */
 .s1-main{position:relative;z-index:1}
 .s1-num{font-weight:800;font-size:clamp(76px,35vw,248px);line-height:.85;letter-spacing:-.04em;overflow-wrap:anywhere}
 .s1-sub{font-weight:700;font-size:clamp(15px,2.2vw,26px);letter-spacing:-.02em;margin:10px 0 0}
 .s1-facts{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:12px;color:var(--mute);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:auto}
 .s1-facts b{color:var(--fg);font-weight:700}
-@media (max-width:600px){.s1-block{width:74%;height:46%;right:-10%}}
+/* мобиле блок не абсолютный (иначе наезжает на число и facts), а цветное поле в конце стопа — как у gate */
+@media (max-width:600px){.s1-block{position:static;order:3;transform:none;width:100%;height:clamp(64px,14vh,110px)}
+  /* 35vw на 375px рвали число посредине («22 62 / 2») — на мобиле свой размер, число в одну строку */
+  .s1-num{font-size:clamp(56px,16vw,96px)}}
 /* фоновые снежинки: размытые скелетоны «сообщений» дрейфуют снизу вверх независимо, самый нижний слой — всё остальное выше */
 .blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .bbg-flake{position:absolute;top:0;filter:blur(6px);opacity:.5;will-change:transform;animation:bbg-snow var(--dur,30s) linear infinite}
@@ -93,8 +97,10 @@ p{margin:6px 0}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
 /* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (7/12), по вертикали по центру */
-.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
-.chat-l{display:grid;gap:14px;align-content:start}
+.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch}
+/* обе колонки центрируются внутри своей высоты — заголовок с facts и карточка делят одну центральную ось слайда */
+.chat-l{display:grid;gap:14px;align-content:center}
+.chat .hbody{display:flex;flex-direction:column;justify-content:center}
 .chat h2{font-size:clamp(28px,4vw,56px)}
 .chat .bestcard{margin:0}
 /* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
