@@ -25,7 +25,8 @@ h2{font-size:clamp(28px,6vw,64px)}
 
 /* обычный слайд: огромный заголовок слева, факт-блок справа (на мобильных — колонкой) */
 .hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:center;min-height:56vh} /* контент по вертикали в центре слайда — не липнет к верху на пустых слайдах */
-.hslide h2{font-size:clamp(40px,7.5vw,104px);letter-spacing:-.04em}
+.hslide h2{font-size:clamp(44px,8.5vw,116px);letter-spacing:-.04em} /* слева по дефолту, кегль чуть крупнее */
+.hslide.graphslide h2,.hslide.thanks h2{font-size:clamp(40px,7.5vw,104px)} /* карта связей и финал — старый размер */
 .hbody{display:grid;align-content:start;gap:14px;min-width:0}
 .hbody.wide{grid-column:1/-1}
 .hbody.two{grid-template-columns:1fr 1fr;gap:0 28px}
@@ -97,12 +98,12 @@ p{margin:6px 0}
 .bestrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
-/* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (7/12), по вертикали по центру */
-.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:stretch}
+/* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (50%), по вертикали по центру */
+.chat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
 /* обе колонки центрируются внутри своей высоты — заголовок с facts и карточка делят одну центральную ось слайда */
 .chat-l{display:grid;gap:14px;align-content:center}
 .chat .hbody{display:flex;flex-direction:column;justify-content:center}
-.chat h2{font-size:clamp(28px,4vw,56px)}
+.chat h2{font-size:clamp(32px,4.5vw,64px)}
 .chat .bestcard{margin:0}
 /* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
 .bbg-msg--lg{width:100%;max-width:560px;padding:20px;gap:14px;border-radius:10px}
@@ -165,7 +166,7 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .hslide .big{font-size:clamp(48px,7vw,110px)}
 .hslide .big+.facts{margin-top:10px} /* у big line-height .9 — глифы залезают на facts, нужен зазор */
-.hslide .hours-h{font-size:clamp(34px,5.5vw,72px)} /* на этом слайде заголовок не должен упираться в график; вес как у .hslide h2 */
+/*shortcut: класс .hours-h в JSX остался мёртвым hooks-ом, кегль берёт .hslide h2; если график часов когда-нибудь встанет в одну колонку с заголовком — вернуть отдельный кегль*/
 /* «Твои 3 связи»: ты слева крупно, три человека справа в столбик с полосами-долями */
 .tri{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px clamp(18px,3vw,40px);align-items:center;margin-top:6px}
 .tri-me{display:grid;justify-items:center;gap:6px;text-align:center}
