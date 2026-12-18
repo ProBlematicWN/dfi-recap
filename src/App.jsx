@@ -412,7 +412,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
 }
 
 // прогрев кэша: тянем все картинки рекапа (аватарки, /media/, эмодзи) сразу, не дожидаясь слайдов. ключ 'text' пропускаем — там могут быть ссылки из сообщений
-const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));if(x&&typeof x==='object')return Object.entries(x).forEach(([a,b])=>w(b,a));if(k!=='text'&&typeof x==='string'&&/^(https?:\/\/|\/media\/)/.test(x)){const im=new Image();im.src=x}};w(o)}
+const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));if(x&&typeof x==='object')return Object.entries(x).forEach(([a,b])=>w(b,a));if(k!=='text'&&typeof x==='string'&&/^(https?:\/\/|\/media\/|\/avatar\/)/.test(x)){const im=new Image();im.src=x}};w(o)}
 
 export default function App(){
   const[me,setMe]=useState(undefined),[r,setR]=useState(null),[ev,setEv]=useState([]),[i,setI]=useState(0)

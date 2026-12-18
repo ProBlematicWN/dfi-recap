@@ -8,6 +8,7 @@ voice_events.json
 voice_stats.json
 exports/
 media/
+avatars/
 __pycache__/
 .pi/
 refs/

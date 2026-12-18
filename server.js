@@ -4,6 +4,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 const {DISCORD_CLIENT_ID:ID,DISCORD_CLIENT_SECRET:SECRET,GUILD_ID,REDIRECT_URI,SESSION_SECRET,PORT=3000,DATA_FILE='data/recap.json'}=process.env
 const DATA=JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))
+// аватарки с CDN подменяем на локальный кеш /avatar/:id/:file — файл качается в avatars/ при первом запросе и отдаётся с immutable-кешем
+const fixAvatars=o=>{if(typeof o==='string')return o.replace(/https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\/([a-f0-9_]+)\.(\w+)[^\s"')]*/g,'/avatar/$1/$2.$3');if(Array.isArray(o))return o.map(fixAvatars);if(o&&typeof o==='object')for(const k in o)o[k]=fixAvatars(o[k]);return o}
+fixAvatars(DATA)
 const MEDIA=fs.existsSync('media/manifest.json')?JSON.parse(fs.readFileSync('media/manifest.json','utf8')):{}
 const EVENTS=fs.existsSync('data/events.json')?JSON.parse(fs.readFileSync('data/events.json','utf8')):{events:[]}
 const sign=v=>crypto.createHmac('sha256',SESSION_SECRET).update(v).digest('base64url')
@@ -37,6 +40,20 @@ app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?DATA.users
 // события года — отдельный файл (переживает пересборку рекапа), формат в AGENTS.md
 app.get('/api/events',auth,(req,res)=>res.json(EVENTS))
 app.get('/media/:id',auth,(req,res)=>{const m=MEDIA[req.params.id];if(!m)return res.status(404).end();res.sendFile(path.resolve('media',m.file))})
+app.get('/avatar/:id/:f',auth,async(req,res)=>{
+  const{id,f}=req.params
+  if(!/^\d+$/.test(id)||!/^[a-f0-9_]+\.[a-z0-9]+$/i.test(f))return res.status(400).end()
+  const p=path.resolve('avatars',id+'.'+f)
+  const send=()=>res.set('Cache-Control','public,max-age=31536000,immutable').sendFile(p)
+  if(fs.existsSync(p))return send()
+  try{
+    const r=await fetch(`https://cdn.discordapp.com/avatars/${id}/${f}`,{headers:{'User-Agent':'Mozilla/5.0'}})
+    if(!r.ok)return res.status(404).end()
+    fs.mkdirSync('avatars',{recursive:true})
+    fs.writeFileSync(p,Buffer.from(await r.arrayBuffer()))
+    send()
+  }catch{res.status(404).end()}
+})
 app.post('/auth/logout',(req,res)=>{setC(res,'s','',0);res.json({ok:1})})
 app.use(express.static('dist'))
 app.get('*',(q,r)=>r.sendFile(path.resolve('dist/index.html')))
