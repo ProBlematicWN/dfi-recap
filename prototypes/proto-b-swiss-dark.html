@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWISS B — тёмная</title>
+<style>
+:root{--bg:#0B1038;--fg:#FAF9F6;--acc:#EA1E63;--soft:#C9D0F2;--mute:#8E94C4;--hair:rgba(250,249,246,.22)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 "Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;-webkit-font-smoothing:antialiased}
+.screen{min-height:100vh;max-width:1240px;margin:0 auto;padding:22px 28px 26px;display:flex;flex-direction:column;gap:18px;border-bottom:1px solid var(--hair)}
+.meta{display:flex;justify-content:space-between;gap:16px;border-top:2px solid var(--fg);padding-top:8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.meta em{font-style:normal;color:var(--acc)}
+.mid{flex:1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:center;position:relative}
+.big{font-size:clamp(140px,26vw,330px);font-weight:700;letter-spacing:-.05em;line-height:.8}
+.big small{display:block;font-size:clamp(16px,2vw,24px);font-weight:700;letter-spacing:0;line-height:1.3;margin-top:14px;max-width:22ch;color:var(--soft)}
+.block{position:absolute;right:-28px;top:50%;transform:translateY(-50%);width:min(44%,470px);height:56%;background:var(--acc)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 32px;border-top:1px solid var(--fg);padding-top:10px;font-size:12px;color:var(--mute)}
+.facts b{color:var(--fg)}
+h2{font-size:clamp(40px,6vw,88px);font-weight:700;letter-spacing:-.04em;line-height:.95}
+.quote{font-size:clamp(26px,3.6vw,52px);font-weight:700;letter-spacing:-.02em;line-height:1.08;max-width:26ch}
+.att{margin-top:16px;width:min(430px,100%);border:1px solid var(--hair);padding:10px 12px;display:flex;justify-content:space-between;gap:12px;font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--soft)}
+.rx{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-size:22px;font-weight:700;color:var(--acc)}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:11px;color:var(--mute)}
+.foot b{color:var(--fg);font-size:12px}
+.bar{width:112px;height:26px;background:repeating-linear-gradient(90deg,var(--fg) 0 2px,transparent 2px 4px,var(--fg) 4px 6px,transparent 6px 10px)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr)}
+.nums>div{padding:6px 24px;border-left:1px solid var(--hair)}
+.nums>div:first-child{border-left:0;padding-left:0}
+.nums b{display:block;font-size:clamp(56px,7.5vw,116px);font-weight:700;letter-spacing:-.04em;line-height:.9;color:var(--acc)}
+.nums small{color:var(--mute);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:760px){.mid{grid-template-columns:1fr}.block{position:static;transform:none;width:100%;height:120px}.nums{grid-template-columns:1fr;gap:18px}.nums>div{border-left:0;padding:0}}
+</style>
+</head>
+<body>
+
+<section class="screen">
+  <div class="meta"><span>dfi recap — 2026</span><span>для <em>andrusha986</em></span><span>01.01–05.12.2026</span></div>
+  <div class="mid">
+    <div class="big">94<small>твоего сообщения за этот период</small></div>
+    <div class="block"></div>
+  </div>
+  <div class="facts"><span>ранг <b>39 / 81</b></span><span>войс <b>8.9 ч</b></span><span>реакции <b>6 вх / 9 исх</b></span><span>канал <b>🦴「zapiździewie」</b></span></div>
+  <div class="foot"><b>01 / 12</b><span>тёмная швейцарка</span><span class="bar"></span></div>
+</section>
+
+<section class="screen">
+  <div class="meta"><span>общение</span><span>самое популярное сообщение</span><span style="color:var(--acc)">❤ 2</span></div>
+  <h2>Общение</h2>
+  <div class="mid" style="grid-template-columns:1fr">
+    <div>
+      <p class="quote">[ вложение ]</p>
+      <div class="att"><span>IMG_20260601_133851_821.jpg</span><span>06.06.2026 · 🦴「zapiździewie」</span></div>
+      <span class="rx">❤ 2</span>
+      <p style="margin-top:14px;font-size:13px;color:var(--mute)">Чаще всего ты отвечал: <b style="color:var(--fg)">16x9</b> · упоминаний: <b style="color:var(--fg)">24</b></p>
+    </div>
+  </div>
+  <div class="foot"><b>04 / 12</b><span></span><span class="bar"></span></div>
+</section>
+
+<section class="screen">
+  <div class="meta"><span>итог года</span><span>andrusha986</span><span>dfi 2026</span></div>
+  <h2>Спасибо,<br>что ты здесь</h2>
+  <div class="nums" style="margin-top:auto;margin-bottom:auto">
+    <div><b>94</b><small>сообщения</small></div>
+    <div><b>8.9</b><small>часов в войсе</small></div>
+    <div><b>24</b><small>упоминания</small></div>
+  </div>
+  <div class="foot"><b>12 / 12</b><span>05.12.2026</span><span class="bar"></span></div>
+</section>
+
+</body>
+</html>

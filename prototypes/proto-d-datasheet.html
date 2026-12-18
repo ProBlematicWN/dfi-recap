@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SWISS D — дата-шит / газетная сетка</title>
+<style>
+:root{--paper:#F4F1EA;--ink:#0E0E12;--acc:#EA1E63;--mute:#8A8894;--hair:rgba(14,14,18,.25);--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.5 "Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;-webkit-font-smoothing:antialiased}
+.sheet{max-width:1240px;margin:0 auto;padding:22px 28px 40px}
+.head{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:8px 0;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.head b{font-size:13px}
+.sec{border-bottom:1px solid var(--ink);padding:18px 0}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:12px}
+.cells{display:grid;grid-template-columns:repeat(4,1fr)}
+.cells>div{padding:0 18px;border-left:1px solid var(--hair)}
+.cells>div:first-child{border-left:0;padding-left:0}
+.cells b{display:block;font:700 clamp(34px,4.5vw,64px)/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.cells b em{font-style:normal;color:var(--acc)}
+.cells small{color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.rows{display:grid;gap:0}
+.row{display:flex;align-items:baseline;gap:10px;padding:7px 2px;border-bottom:1px dotted var(--hair)}
+.row .rk{font:700 12px var(--mono);color:var(--acc);width:26px}
+.row .nm{font-weight:700}
+.row .lead{flex:1;border-bottom:1px dotted var(--hair);transform:translateY(-3px)}
+.row .v{font:700 14px var(--mono);font-variant-numeric:tabular-nums}
+.row:first-child .v{color:var(--acc);font-size:18px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:6px}
+.chart i{flex:1;background:var(--ink);min-height:2px}
+.chart i.pk{background:var(--acc)}
+.ax{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--mute);margin-top:4px}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;padding-top:14px;font-size:11px;color:var(--mute)}
+.foot b{color:var(--ink)}
+.bar{width:112px;height:26px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 6px,transparent 6px 10px)}
+@media (max-width:760px){.cells{grid-template-columns:1fr 1fr;gap:14px}.cells>div{border-left:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="head"><b>DFI RECAP — 2026</b><span>andrusha986 · id 1160…7596</span><span>01.01–05.12.2026 · стр. 01/12</span></div>
+
+  <div class="sec">
+    <div class="lbl">ты за период</div>
+    <div class="cells">
+      <div><b>94</b><small>сообщения</small></div>
+      <div><b>39<em>/81</em></b><small>ранг по сообщениям</small></div>
+      <div><b>8.9<em>ч</em></b><small>войс · 18 сессий</small></div>
+      <div><b>15</b><small>реакции 6 вх / 9 исх</small></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">топ чаттеров сервера</div>
+    <div class="rows">
+      <div class="row"><span class="rk">01</span><span class="nm">16x9</span><span class="lead"></span><span class="v">56 158</span></div>
+      <div class="row"><span class="rk">02</span><span class="nm">red24496</span><span class="lead"></span><span class="v">41 014</span></div>
+      <div class="row"><span class="rk">03</span><span class="nm">fijiwj</span><span class="lead"></span><span class="v">21 133</span></div>
+      <div class="row"><span class="rk">04</span><span class="nm">mememeower</span><span class="lead"></span><span class="v">13 577</span></div>
+      <div class="row"><span class="rk">39</span><span class="nm">andrusha986</span><span class="lead"></span><span class="v">94</span></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">активность по часам — пик 19:00</div>
+    <div class="chart">
+      <i style="height:4%"></i><i style="height:3%"></i><i style="height:2%"></i><i style="height:2%"></i><i style="height:3%"></i><i style="height:6%"></i><i style="height:12%"></i><i style="height:20%"></i><i style="height:26%"></i><i style="height:24%"></i><i style="height:18%"></i><i style="height:15%"></i><i style="height:16%"></i><i style="height:19%"></i><i style="height:18%"></i><i style="height:15%"></i><i style="height:14%"></i><i style="height:16%"></i><i style="height:21%"></i><i style="height:100%"></i><i style="height:64%"></i><i style="height:30%"></i><i style="height:12%"></i><i style="height:6%"></i>
+    </div>
+    <div class="ax"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+  </div>
+
+  <div class="sec" style="border-bottom:0">
+    <div class="lbl">сервер в цифрах</div>
+    <div class="cells">
+      <div><b>178 711</b><small>сообщений</small></div>
+      <div><b>81</b><small>участник</small></div>
+      <div><b>5 135</b><small>реакций</small></div>
+      <div><b>128 908</b><small>🦴「zapiździewie」</small></div>
+    </div>
+  </div>
+
+  <div class="foot"><b>спасибо, что ты здесь — 12/12</b><span>шрифт: mono-цифры · сетка · hairlines</span><span class="bar"></span></div>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState,cloneElement} from 'react'
 import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 // единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
@@ -6,21 +6,28 @@ const ru=(n,d=0)=>n.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFract
 const fh=n=>n>=1?`${ru(n,1)} ч`:`${Math.round(n*60)} мин`
 const hh=i=>String(i).padStart(2,'0')
 const msgWord=n=>n%10===1&&n%100!==1?'сообщение':'сообщений'
-// счётчик: число «набегает» от 0 (~0.9s, ease-out). При prefers-reduced-motion — сразу готовое
+// счётчик: число «набегает» от 0 при попадании в вьютпорт (~0.9s, ease-out) — как на main, где слайд монтировался при листании.
+// При prefers-reduced-motion — сразу готовое
 function useCount(n){
-  const[v,setV]=useState(n)
-  useEffect(()=>{if(!n||matchMedia('(prefers-reduced-motion:reduce)').matches)return
-    let raf,t0
-    const step=t=>{t0??=t;const p=Math.min((t-t0)/900,1)
+  const rm=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches
+  const[v,setV]=useState(rm?n:0)
+  const ref=useRef(null)
+  useEffect(()=>{if(rm||!n)return
+    const el=ref.current;if(!el)return
+    let raf=0
+    const run=()=>{let t0;const step=t=>{t0??=t;const p=Math.min((t-t0)/900,1)
       setV(n*(1-Math.pow(1-p,3)))
       if(p<1)raf=requestAnimationFrame(step)}
-    raf=requestAnimationFrame(step)
-    return()=>cancelAnimationFrame(raf)},[n])
-  return v
+      setV(0);raf=requestAnimationFrame(step)}
+    // считаем только когда видно, иначе на скролл-странице забег бы отыграл вне экрана при загрузке; при повторном въезде — заново
+    const io=new IntersectionObserver(es=>es.forEach(e=>{cancelAnimationFrame(raf);if(e.isIntersecting)run()}),{threshold:.4})
+    io.observe(el)
+    return()=>{io.disconnect();cancelAnimationFrame(raf)}},[n])
+  return[v,ref]
 }
-// fmt — своя функция формата (напр. fh для «12.3 ч»), dec — знаков после запятой
-const BigNum=({n,fmt,dec})=>{const v=useCount(n)
-  return <>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</>}
+// fmt — своя функция формата (напр. fh для «12.3 ч*/), dec — знаков после запятой
+const BigNum=({n,fmt,dec})=>{const[v,ref]=useCount(n)
+  return <span ref={ref}>{fmt?fmt(v):dec!=null?ru(v,dec):ru(Math.round(v))}</span>}
 // общий график по часам, время — UTC как есть
 function HoursChart({a}){
   const h=a
@@ -107,12 +114,11 @@ function UserChip({user,extra}){
 import {SITE_TITLE, YEAR, TOP_LEFT} from './site.js'
 const GUILD=SITE_TITLE
 const dmy=ts=>new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'2-digit'})
-// каркас слайда: сверху тонкая линия с мелкой мета-строкой, снизу планка с номером слайда
-function Frame({n,total,period,children}){
+// каркас слайда: сверху фикс-шапка с мета-строкой; нижняя рамка с номером — часть каждого слайда (в .sec), едет вместе с ним
+function Frame({period,scrollRef,children}){
   return <div className="frame">
     <header className="f-top"><span>{TOP_LEFT}</span><span>{period}</span></header>
-    <div className="f-body">{children}</div>
-    <footer className="f-bot"><span className="f-num">{String(n).padStart(2,'0')} / {String(total).padStart(2,'0')}</span></footer>
+    <div className="f-body" ref={scrollRef}>{children}</div>
   </div>
 }
 
@@ -143,10 +149,6 @@ export function Graph({g,me}){
   // радиус отрисовки (на мобиле крупнее) и зона нажатия ≥40px на экране
   const R=n=>small?Math.max(n.r*2,42):n.r
   const HR=n=>small?Math.max(R(n),54):Math.max(n.r,26)
-  // пан/зум «как карта»: свой viewBox поверх базового, колёсик/щипок — зум к курсору, драг — сдвиг
-  const svgRef=useRef(null)
-  const[vw,setVw]=useState(null)
-  const drag=useRef(null)
   const{nodes,links,vb,silent}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
     // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
@@ -201,27 +203,9 @@ export function Graph({g,me}){
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
-  // зум колёсиком: wheel нужен non-passive, чтобы preventDefault не ронял прокрутку страницы
-  useEffect(()=>{const el=svgRef.current;if(!el||!vb)return
-    const wh=e=>{e.preventDefault();setVw(c=>{const b=c||vb,f=e.deltaY<0?0.85:1.18,w=Math.min(vb.w*2,Math.max(vb.w/6,b.w*f)),k=w/b.w
-      // курсор в единицах viewBox через CTM — якорь зума под курсором даже при letterbox
-      const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(el.getScreenCTM().inverse())
-      return{x0:pt.x-(pt.x-b.x0)*k,y0:pt.y-(pt.y-b.y0)*k,w,h:b.h*k}})}
-    el.addEventListener('wheel',wh,{passive:false})
-    return()=>el.removeEventListener('wheel',wh)},[vb])
-  // svg letterboxит viewBox (meet), поэтому экран px делим на масштаб из CTM — иначе скорость пана не равна скорости курсора.
-  // масштаб берём один раз при нажатии: CTM включает текущий viewBox, и пересчёт на каждом move дал бы петлю обратной связи
-  const pd=e=>{drag.current={x:e.clientX,y:e.clientY,s:svgRef.current.getScreenCTM().a,b:vw||vb,moved:false}}
-  const pm=e=>{const d=drag.current;if(!d)return
-    if(!d.moved&&Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)<5)return
-    d.moved=true
-    // захват только после порога: иначе он перенаправит pointerup и тап по ноде перестанет выбирать
-    svgRef.current.setPointerCapture(e.pointerId)
-    setVw({x0:d.b.x0-(e.clientX-d.x)/d.s,y0:d.b.y0-(e.clientY-d.y)/d.s,w:d.b.w,h:d.b.h})}
+  // без зума/пана: svg letterboxит vb целиком (preserveAspectRatio meet) — граф всегда влезает в экран
   return <>
-    <svg ref={svgRef} className="graph gpan" viewBox={`${(vw||vb).x0} ${(vw||vb).y0} ${(vw||vb).w} ${(vw||vb).h}`}
-      onPointerDown={pd} onPointerMove={pm} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}
-      onDoubleClick={()=>setVw(null)}>
+    <div className="gwrap"><svg className="graph" viewBox={`${vb.x0} ${vb.y0} ${vb.w} ${vb.h}`}>
       {links.map((l,i)=>{const t=l.w/maxW,mine=!sel&&me?.id&&(l.source.id===me.id||l.target.id===me.id),on=sel&&(l.source.id===sel||l.target.id===sel)
         return <line key={i} className="elink" style={{animationDuration:`${2-1.5*t}s`}}
           strokeDasharray="7 5" x1={l.source.x} y1={l.source.y} x2={l.target.x} y2={l.target.y}
@@ -230,14 +214,14 @@ export function Graph({g,me}){
       {nodes.map((n,i)=><g key={n.id} transform={`translate(${n.x},${n.y})`} opacity={nbr&&!nbr.has(n.id)?0.15:1}
         onPointerEnter={e=>e.pointerType==='mouse'&&setSel(n.id)}
         onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}
-        onPointerUp={e=>e.pointerType!=='mouse'&&!drag.current?.moved&&setSel(s=>s===n.id?null:n.id)}>
+        onPointerUp={e=>e.pointerType!=='mouse'&&setSel(s=>s===n.id?null:n.id)}>
         <defs><clipPath id={`gc${i}`}><circle r={R(n)}/></clipPath></defs>
         <circle r={HR(n)} fill="transparent" stroke="none"/>
         <image href={n.avatar} x={-R(n)} y={-R(n)} width={2*R(n)} height={2*R(n)} clipPath={`url(#gc${i})`} preserveAspectRatio="xMidYMid slice"/>
         <circle r={R(n)} fill="none" stroke={sel===n.id||(!sel&&n.id===me?.id)?'var(--accent)':'var(--line)'} strokeWidth={(sel===n.id||(!sel&&n.id===me?.id))?2.5:1}/>
         <text className="glabel" y={R(n)+(small?36:17)} textAnchor="middle">{cut(n.name)}</text>
       </g>)}
-    </svg>
+    </svg></div>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
     {silent.length>0&&<MuteList silent={silent}/>}
   </>
@@ -276,30 +260,89 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
-// фон первого слайда: размытые скелетоны «сообщений» из u.top — текста нет вообще, только интрига.
-// карточки выезжают из центра по кругу (золотой угол + джиттер от индекса, без random), анимация только transform/opacity
-function BlurBg({top, me, gone}){
+// фоновые снежинки: каждый скелетон «сообщения» из u.top дрейфует снизу вверх САМОСТОЯТЕЛЬНО — свой левый край, скорость, фаза и покачивание.
+// никаких колонок/строк; разброс — детерминированный джиттер от индексов (без Math.random, чтобы не мерцало при ререндерах)
+function BlurBg({top}){
   if(!top?.length)return null
-  const n = top.length
-  return <div className={'blurbg'+(gone?' gone':'')}>
+  const copies = top.length > 10 ? 2 : 4 // снежинок на сообщение: плотность фона; когда сообщений много — кладём по 2, чтобы карточек не множились; на мобиле css прячет каждую вторую
+  // хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»
+  const h=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
+  return <div className="blurbg">
     {top.map((t,i)=>{
-      const a = (i*137.5 + ((i*7)%13-6)*1.5) * Math.PI/180 // золотой угол раскладывает равномерно при любом n
-      const s = n > 1 ? 1.1 - 0.3*i/(n-1) : 1 // самое популярное крупнее
       const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
-      const st = {'--dx':`calc(${Math.cos(a).toFixed(3)} * min(46vw,640px))`, '--dy':`calc(${Math.sin(a).toFixed(3)} * min(40vh,460px))`,
-                  '--s':s, animationDelay:`${i*120}ms`}
-      return <div className="bbg-card" key={i} style={st}>
-        <div className="bbg-float" style={{'--dur':`${6+(i*37)%5}s`, '--del':`-${(i*1.9).toFixed(1)}s`}}>
-          <MsgCard me={me} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+t.rx}/>
+      return Array.from({length:copies},(_,k)=>{
+        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>h(i,k,s))
+        return <div className="bbg-flake" key={`${i}:${k}`} style={{left:`${a}%`, '--sw':`${(b2%90)-45}px`, '--dur':`${32+(c%26)}s`, '--rest':`${(e%70)-10}vh`, animationDelay:`-${d%40}s`}}>
+          <MsgCard me={t.author} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
         </div>
-      </div>
+      })
     })}
     <div className="bbg-veil"/>
   </div>
 }
 
-function slides({me:u,global:g},go){
-  go=go||{setI:()=>{},out:()=>{}}
+const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь']
+// «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок.
+// Высота секции = вьюпорт + горизонтальный оверфлоу трека (считаем сами), внутри — липкая пин-шапка
+function EventsSec({events,scrollRef,num,total}){
+  const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null),progRef=useRef(null)
+  // раскидываем события по месяцам; год — самый частый среди событий, иначе год сайта
+  const{months,year}=useMemo(()=>{
+    const ys={}
+    for(const e of events||[])if(e?.date)ys[e.date.slice(0,4)]=(ys[e.date.slice(0,4)]||0)+1
+    const year=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(YEAR)
+    const months=Array.from({length:12},()=>[])
+    for(const e of events||[]){const m=+(e?.date?.slice(5,7)||0)-1
+      if(e?.date?.startsWith(year)&&m>=0&&m<12)months[m].push(e)}
+    for(const l of months)l.sort((a,b)=>a.date.localeCompare(b.date))
+    return{months,year}
+  },[events])
+  useEffect(()=>{
+    const el=scrollRef.current,sec=secRef.current
+    if(!el||!sec)return
+    let raf=0
+    const ov=()=>Math.max(0,(trackRef.current?.scrollWidth||0)-el.clientWidth)
+    const upd=()=>{raf=0
+      const sr=el.getBoundingClientRect(),r=sec.getBoundingClientRect(),span=r.height-el.clientHeight
+      const p=span>0?Math.min(1,Math.max(0,(sr.top-r.top)/span)):0
+      if(trackRef.current)trackRef.current.style.transform=`translateX(${(-ov()*p).toFixed(1)}px)`
+      if(progRef.current)progRef.current.style.width=`${(p*100).toFixed(1)}%`}
+    const fit=()=>{const vh=el.clientHeight
+      if(pinRef.current)pinRef.current.style.height=vh+'px'
+      sec.style.height=(vh+ov())+'px'
+      upd()}
+    const onScroll=()=>{if(!raf)raf=requestAnimationFrame(upd)}
+    fit()
+    const ro=new ResizeObserver(fit)
+    ro.observe(el);ro.observe(trackRef.current)
+    el.addEventListener('scroll',onScroll,{passive:true})
+    window.addEventListener('resize',onScroll)
+    return()=>{ro.disconnect();el.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);cancelAnimationFrame(raf)}
+  },[months,scrollRef])
+  return <section className="ev-sec" ref={secRef}>
+    <div className="ev-pin" ref={pinRef}>
+      <header className="ev-t"><h2>События года</h2><span>{year}</span></header>
+      <div className="ev-track" ref={trackRef}>
+        {months.map((evs,m)=><div className="ev-month" key={m}>
+          <h3 className="ev-mh">{MONTHS[m]}</h3>
+          <div className="ev-evs">
+            {evs.length?evs.map((e,j)=><article className="ev-ev" key={j}>
+              <time dateTime={e.date}>{e.date.slice(8,10)}.{e.date.slice(5,7)}</time>
+              <b>{e.title}</b>
+              {e.text&&<p>{e.text}</p>}
+            </article>):<div className="ev-ev ev-empty">—</div>}
+          </div>
+        </div>)}
+      </div>
+      <div className="ev-prog"><i ref={progRef}/></div>
+      <p className="ev-hint">скролл вниз — год едет вбок</p>
+      <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
+    </div>
+  </section>
+}
+
+function slides({me:u,global:g},go,ev,scrollRef){
+  go=go||{out:()=>{}}
   const s=[]
   if(u?.n){
     s.push(<div className="s1">
@@ -338,6 +381,7 @@ function slides({me:u,global:g},go){
     <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
     <PeriodChart series={g.series} period={g.period} totals={{h:g.voice.h}}/>
   </div></div>)
+  s.push(<EventsSec key="ev" events={ev} scrollRef={scrollRef}/>)
   s.push(<div className="hslide"><h2>Топ<br/>чаттеров</h2><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
@@ -368,27 +412,49 @@ function slides({me:u,global:g},go){
 }
 
 // прогрев кэша: тянем все картинки рекапа (аватарки, /media/, эмодзи) сразу, не дожидаясь слайдов. ключ 'text' пропускаем — там могут быть ссылки из сообщений
-const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));if(x&&typeof x==='object')return Object.entries(x).forEach(([a,b])=>w(b,a));if(k!=='text'&&typeof x==='string'&&/^(https?:\/\/|\/media\/)/.test(x)){const im=new Image();im.src=x}};w(o)}
+const warm=o=>{const w=(x,k)=>{if(Array.isArray(x))return x.forEach(e=>w(e,k));if(x&&typeof x==='object')return Object.entries(x).forEach(([a,b])=>w(b,a));if(k!=='text'&&typeof x==='string'&&/^(https?:\/\/|\/media\/|\/avatar\/)/.test(x)){const im=new Image();im.src=x}};w(o)}
 
 export default function App(){
-  const[me,setMe]=useState(undefined),[r,setR]=useState(null),[i,setI]=useState(0)
-  // tr={from,dir} — состояние анимации листания: пока жив, оба слайда в кадре (уходящий + въезжающий)
-  const[tr,setTr]=useState(null)
-  const tmr=useRef()
+  const[me,setMe]=useState(undefined),[r,setR]=useState(null),[ev,setEv]=useState([]),[i,setI]=useState(0)
+  // scrollRef — скроллер слайдов (.f-body со scroll-snap): пагинация вертикальным скроллом, не состоянием
+  const scrollRef=useRef(null)
   const q=new URLSearchParams(location.search),err=q.get('error'),as=q.get('as')
   useEffect(()=>{api('/api/me').then(setMe)},[])
   const ns=r?slides(r).length:0
-  const nav=d=>{const to=Math.max(0,Math.min(ns-1,i+d));if(to===i)return
-    setTr({from:i,dir:d});clearTimeout(tmr.current);tmr.current=setTimeout(()=>setTr(null),400)
-    setI(to)}
-  // стрелки клавиатуры листают слайды, как кнопки ←/→
+  // активный слайд — секция, closest к линии 40% высоты вьюпорта скроллера
+  useEffect(()=>{const el=scrollRef.current;if(!el||!r)return
+    let raf=0
+    const upd=()=>{raf=0
+      const sr=el.getBoundingClientRect(),line=sr.top+el.clientHeight*.4
+      const kids=[...el.children]
+      let cur=0
+      kids.forEach((c,j)=>{if(c.getBoundingClientRect().top<=line)cur=j})
+      setI(cur)}
+    const onScroll=()=>{if(!raf)raf=requestAnimationFrame(upd)}
+    el.addEventListener('scroll',onScroll,{passive:true})
+    window.addEventListener('resize',onScroll)
+    upd()
+    return()=>{el.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);cancelAnimationFrame(raf)}}
+  , [r])
+  // слайд «въехал» во вьюпорт (.in) — контент поднимается снизу; адаптация колодных .s-in/.s-out под скролл
+  useEffect(()=>{const el=scrollRef.current;if(!el||!r)return
+    const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in',e.isIntersecting)),{root:el,threshold:.25})
+    for(const c of el.children)io.observe(c)
+    return()=>io.disconnect()},[r])
+  const goTo=n=>{const el=scrollRef.current;if(!el)return
+    el.children[Math.max(0,Math.min(ns-1,n))]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+  // стрелки клавиатуры листают слайды, как кнопки ←/→ (плюс вверх/вниз, PageUp/Down, Home/End)
   useEffect(()=>{if(!ns)return
-    const kd=e=>{if(e.key==='ArrowLeft')nav(-1);else if(e.key==='ArrowRight')nav(1)}
+    const kd=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
+      const d={ArrowLeft:-1,ArrowUp:-1,PageUp:-1,ArrowRight:1,ArrowDown:1,PageDown:1}[e.key]
+      if(d!=null){e.preventDefault();goTo(i+d)}
+      else if(e.key==='Home'){e.preventDefault();goTo(0)}
+      else if(e.key==='End'){e.preventDefault();goTo(ns-1)}}
     window.addEventListener('keydown',kd)
     return()=>window.removeEventListener('keydown',kd)},[ns,i])
-  const start=()=>api(as?'/api/recap?as='+as:'/api/recap').then(d=>{setR(d);setI(0);setTr(null);warm(d)})
-  const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null)})
-  const go={setI:nav,out}
+  const start=()=>Promise.all([api(as?'/api/recap?as='+as:'/api/recap'),api('/api/events')]).then(([d,e])=>{setR(d);setEv(e?.events||[]);setI(0);warm(d)})
+  const out=()=>api('/auth/logout',{method:'POST'}).then(()=>{setMe(null);setR(null);setEv([])})
+  const go={out}
   let body
   if(me===undefined)body=<p>Загрузка…</p>
   else if(!me)body=<Gate error={err} me={null}>
@@ -401,16 +467,12 @@ export default function App(){
     <button className="gate-btn" onClick={start}>Получить рекап</button>
     <button className="link" onClick={out}>Выйти</button>
   </Gate>
-  else{const s=slides(r,go),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
+  else{const s=slides(r,go,ev,scrollRef),p=r.global?.period,fr=p?`${dmy(p.from)}–${dmy(p.to)}`:''
     body=<>
-      {(i===0||tr?.from===0)&&r.me?.top&&<BlurBg top={r.me.top} me={r.me} gone={tr&&i!==0}/>}
-      <Frame n={i+1} total={s.length} period={fr}>
-        <div className="stage">
-          {tr&&<div className={'s-out '+(tr.dir>0?'l':'r')} aria-hidden="true">{s[tr.from]}</div>}
-          <div key={i} className={'s-in'+(tr?' '+(tr.dir>0?'r':'l'):'')}>{s[i]}</div>
-        </div>
+      {r.me?.top&&<BlurBg top={r.me.top}/>}
+      <Frame period={fr} scrollRef={scrollRef}>
+        {s.map((x,j)=>x.type===EventsSec?cloneElement(x,{num:j+1,total:s.length}):<section className="sec" key={j}><div className="sec-c">{x}</div><footer className="f-bot"><span className="f-num">{hh(j+1)} / {hh(s.length)}</span></footer></section>)}
       </Frame>
-      <div className="nav"><button disabled={!i} onClick={()=>nav(-1)}>←</button>{i<s.length-1?<button onClick={()=>nav(1)}>→</button>:<button onClick={()=>setR(null)}>В начало</button>}</div>
     </>}
   return <main>{as&&<p className="as">🔎 тест-режим: {as}</p>}{body}</main>
 }

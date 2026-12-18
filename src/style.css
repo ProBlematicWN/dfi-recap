@@ -9,7 +9,7 @@
 html{overflow-x:clip} /* розовый блок намеренно торчит за край — клипаем, но без скролла */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--ff)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-main{height:100dvh;max-width:1080px;margin:0 auto;padding:20px 20px 0;display:flex;flex-direction:column;gap:16px}
+main{height:100dvh;padding:20px clamp(24px,4vw,64px) 0;display:flex;flex-direction:column;gap:16px} /* поля от краёв: контент не липнет к границам, но остаётся широким */
 h1,h2{margin:0;font-weight:800;letter-spacing:-.03em;line-height:.95}
 h2{font-size:clamp(28px,6vw,64px)}
 /* финальный слайд «Спасибо»: контент по центру высоты, три big-числа-колонки, на мобиле — столбиком */
@@ -24,8 +24,9 @@ h2{font-size:clamp(28px,6vw,64px)}
 /* на последнем слайде штрихкод не под навигацией: отступ под фиксированные кнопки */
 
 /* обычный слайд: огромный заголовок слева, факт-блок справа (на мобильных — колонкой) */
-.hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:start;min-height:56vh}
-.hslide h2{font-size:clamp(40px,7.5vw,104px);letter-spacing:-.04em}
+.hslide{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,4vw,60px);align-items:center;min-height:56vh} /* контент по вертикали в центре слайда — не липнет к верху на пустых слайдах */
+.hslide h2{font-size:clamp(44px,8.5vw,116px);letter-spacing:-.04em} /* слева по дефолту, кегль чуть крупнее */
+.hslide.graphslide h2,.hslide.thanks h2{font-size:clamp(40px,7.5vw,104px)} /* карта связей и финал — старый размер */
 .hbody{display:grid;align-content:start;gap:14px;min-width:0}
 .hbody.wide{grid-column:1/-1}
 .hbody.two{grid-template-columns:1fr 1fr;gap:0 28px}
@@ -36,41 +37,38 @@ h2{font-size:clamp(28px,6vw,64px)}
 p{margin:6px 0}
 /* каркас слайда: тонкая линия сверху с метаданными, низ — планка со штрихкодом и номером */
 .frame{position:relative;z-index:1;flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto} /* 3 зоны: шапка, контент со скроллом внутри, планка прижата к низу */
-/* листание слайдов: оба в одной ячейке, уходящий уезжает за край, новый заезжает с противоположной. keyframed transform+opacity — дёшево */
-.stage{position:relative;height:100%;display:grid;grid-template-rows:minmax(0,1fr);overflow-x:clip} /* анимируется только контент: шапка/планка фрейма неподвижны. overflow-x:clip — уезжающий слайд не рисует горизонтальный скролл */
-.stage>.s-in,.stage>.s-out{grid-area:1/1;min-height:0}
-.s-in.r{animation:slide-in-r .34s cubic-bezier(.2,.8,.2,1)}
-.s-in.l{animation:slide-in-l .34s cubic-bezier(.2,.8,.2,1)}
-.s-out{pointer-events:none}
-.s-out.l{animation:slide-out-l .34s cubic-bezier(.5,0,.75,.4) forwards}
-.s-out.r{animation:slide-out-r .34s cubic-bezier(.5,0,.75,.4) forwards}
-@keyframes slide-in-r{from{transform:translateX(12%);opacity:0}}
-@keyframes slide-in-l{from{transform:translateX(-12%);opacity:0}}
-@keyframes slide-out-l{55%{opacity:0}to{transform:translateX(-14%);opacity:0}} /* гасим к 55% — иначе тексты двух слайдов читаемо накладываются */
-@keyframes slide-out-r{55%{opacity:0}to{transform:translateX(14%);opacity:0}}
+/* пагинация слайдов: .f-body — скроллер со scroll-snap, каждая секция — один слайд.
+   .in (IntersectionObserver) — слайд въехал в вьюпорт: контент проявлывается; уехал — гаснет (адаптация парной колоды .s-in/.s-out под скролл) */
+.sec{scroll-snap-align:start;scroll-snap-stop:always;min-height:100%;display:flex;flex-direction:column;padding:28px 0}
+.sec>.sec-c{flex:1;min-height:0;display:flex;flex-direction:column}.sec-c>*{flex:1}.sec>.f-bot{flex:none} /* контент тянется на высоту секции, нижняя рамка — часть слайда */
+.sec>*{animation:s-out 1s cubic-bezier(.4,0,.2,1) both} /* пока слайд не .in — контент погашен (иначе на ленте все секции висят видимыми до первого .in) */
+.sec.in>*{animation:s-in 1s cubic-bezier(.4,0,.2,1) both} /* easing не «резкий в начало»: старый .2,.8,.2,1 сжиал весь фейд в первые ~200мс — его и не было видно */
+@keyframes s-in{from{opacity:0}}
+@keyframes s-out{to{opacity:0}}
 .f-top,.f-bot{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:11px;color:var(--mute)}
 .f-top{border-top:1px solid var(--fg);border-bottom:1px solid var(--line-soft);padding:8px 2px}
-.f-bot{border-top:1px solid var(--fg);padding:10px 2px 76px} /* запас снизу под фикс-навигацию — высота планки одинакова на всех слайдах */
+.f-bot{border-top:1px solid var(--fg);padding:10px 2px 24px} /* нижняя рамка с номером — часть слайда */
 .f-num{font-weight:700;font-size:12px;color:var(--fg)}
-.f-body{padding:28px 0;min-height:0;overflow-y:auto} /* при нехватке места скроллится только контент, планка на месте */
+.f-body{min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:contain} /* скроллер слайдов: вертикальный скролл со снапом; паддинги переехали в .sec-секции — так каждый слайд снапится одинаково */
 /* слайд 1: число во весь экран, розовый блок позади */
 .s1{position:relative;display:grid;gap:clamp(16px,3vh,32px);align-content:center;min-height:56vh;overflow-x:clip} /* блок торчит вправо до края экрана, дальше — клип без скролла */
-.s1-block{position:absolute;top:4%;right:-6%;width:min(58%,580px);height:62%;background:var(--accent);z-index:0}
+/* блок делит вертикальную центральную ось с кластером числа — иначе он «висит» отдельно от контента */
+.s1-block{position:absolute;top:50%;transform:translateY(-50%);right:-2%;width:clamp(240px,calc(100% - 824px),580px);height:62%;background:var(--accent);z-index:0}
 /* подложки нет: читаемость числа держат карточки BlurBg на нижнем слое */
 .s1-main{position:relative;z-index:1}
 .s1-num{font-weight:800;font-size:clamp(76px,35vw,248px);line-height:.85;letter-spacing:-.04em;overflow-wrap:anywhere}
 .s1-sub{font-weight:700;font-size:clamp(15px,2.2vw,26px);letter-spacing:-.02em;margin:10px 0 0}
 .s1-facts{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 28px;font-size:12px;color:var(--mute);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:auto}
 .s1-facts b{color:var(--fg);font-weight:700}
-@media (max-width:600px){.s1-block{width:74%;height:46%;right:-10%}}
-/* фоновые скелетоны-«сообщения» на первом слайде: позади контента, клики мимо */
-/* фоновые карточки на весь экран, самый нижний слой — всё остальное выше */
-.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .3s}
-.blurbg.gone{opacity:0} /* при уходе с 1-го слайда гасим, а не исчезаем резко */
-.bbg-card{position:absolute;left:50%;top:50%;will-change:transform,opacity;animation:bbg-in .9s cubic-bezier(.2,.8,.2,1) both}
-@keyframes bbg-in{from{transform:translate(0,0) scale(.3);opacity:0}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}}
-.bbg-float{filter:blur(6px);opacity:.6;animation:bbg-float var(--dur,8s) ease-in-out var(--del,0s) infinite alternate}
-@keyframes bbg-float{to{transform:translate(8px,-9px)}}
+/* мобиле блок не абсолютный (иначе наезжает на число и facts), а цветное поле в конце стопа — как у gate */
+/* уже ~1100px блоку справа от числа физически не хватает места (число ~760px ink) — уходит в поток как цветное поле, как на мобиле */
+@media (max-width:1100px){.s1-block{position:static;order:3;transform:none;width:100%;height:clamp(64px,14vh,110px)}}
+/* 35vw на 375px рвали число посредине («22 62 / 2») — на мобиле свой размер, число в одну строку */
+@media (max-width:600px){.s1-num{font-size:clamp(56px,16vw,96px)}}
+/* фоновые снежинки: размытые скелетоны «сообщений» дрейфуют снизу вверх независимо, самый нижний слой — всё остальное выше */
+.blurbg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bbg-flake{position:absolute;top:0;filter:blur(6px);opacity:.5;will-change:transform;animation:bbg-snow var(--dur,30s) linear infinite}
+@keyframes bbg-snow{0%{transform:translate(0,105vh)}50%{transform:translate(var(--sw,0),-5vh)}100%{transform:translate(0,-115vh)}} /* вертикаль равномерная (105→-5→-115), по бокам — одно покачивание к середине пути */
 /* карточка сообщения — единственная «карточка» на сайте (дискорд-стиль), она же фон 1-го слайда */
 /* letter-spacing/line-height сбрасываем: общесайтовые -.04em и .9 у заголовков здесь не должны линзовать */
 .bbg-msg{display:flex;gap:10px;align-items:flex-start;width:clamp(150px,26vw,240px);background:#181F54;border-radius:4px;padding:12px;letter-spacing:normal;line-height:1.3}
@@ -100,10 +98,12 @@ p{margin:6px 0}
 .bestrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bestrow .bbg-msg{flex:1;min-width:220px;max-width:440px;border:1px solid var(--line)}
 .bestbtn{flex:none}
-/* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (7/12), по вертикали по центру */
-.chat{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
-.chat-l{display:grid;gap:14px;align-content:start}
-.chat h2{font-size:clamp(28px,4vw,56px)}
+/* слайд «Общение»: заголовок и цифры слева, крупная карточка лучшего сообщения справа (50%), по вертикали по центру */
+.chat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+/* обе колонки центрируются внутри своей высоты — заголовок с facts и карточка делят одну центральную ось слайда */
+.chat-l{display:grid;gap:14px;align-content:center}
+.chat .hbody{display:flex;flex-direction:column;justify-content:center}
+.chat h2{font-size:clamp(32px,4.5vw,64px)}
 .chat .bestcard{margin:0}
 /* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
 .bbg-msg--lg{width:100%;max-width:560px;padding:20px;gap:14px;border-radius:10px}
@@ -124,7 +124,6 @@ p{margin:6px 0}
 /* мягкая вуаль по центру — текст слайда читается поверх карточек */
 .bbg-veil{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(11,16,56,.92),rgba(11,16,56,.5) 34%,transparent 62%)}
 /* карточки фона — светлая лаванда низкой непрозрачности, скелет светлее фона карточки */
-.blurbg .bbg-float{background:var(--soft);opacity:.16}
 .blurbg .bbg-msg{background:transparent;box-shadow:none;border:1px solid var(--line-soft)}
 .blurbg .bbg-nm{color:var(--soft);opacity:.55}
 .blurbg .bbg-text{color:var(--soft);opacity:.55}
@@ -135,18 +134,16 @@ p{margin:6px 0}
 .blurbg .bbg-rxi{background:transparent}
 .blurbg .bbg-ch{color:var(--soft);opacity:.55}
 
-@media (max-width:600px){.bbg-float{filter:blur(4px)}}
+@media (max-width:600px){.bbg-flake{filter:blur(4px)}.bbg-flake:nth-child(even){display:none}} /* прячем каждую вторую — на Small screen и плотность, и разнообразие сообщений */
 @media (prefers-reduced-motion:reduce){
-  .s-in.r,.s-in.l{animation:fade-in .15s linear}
-  .s-out.l,.s-out.r{animation:none;opacity:0}
-  .bbg-card{animation:none;opacity:1;transform:translate(var(--dx),var(--dy)) scale(var(--s))}
-  .bbg-float{animation:none}
+  .f-body{scroll-behavior:auto}
+  .sec>*{animation:none}
+  .sec.in>*{animation:fade-in .15s linear}
+  .bbg-flake{animation:none;transform:translateY(var(--rest,0))} /* статичная рассыпка вместо анимации */
   .elink{animation:none}
   .hcol i,.bestcard[open] .bestrow,.tri-bar i{animation:none}
 }
 /* навигация прижата к низу экрана; номер слайда живёт в планке фрейма, здесь его нет */
-.nav{position:fixed;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:min(1040px,calc(100vw - 48px));display:flex;justify-content:space-between;align-items:center;gap:8px}
-.nav button{min-width:44px;height:44px;padding:0 16px;background:var(--bg);border:1px solid var(--line);font-size:17px;display:grid;place-items:center}
 .btn,button{background:transparent;color:var(--fg);border:1px solid var(--fg);border-radius:0;padding:10px 18px;font:700 14px var(--ff);cursor:pointer;text-decoration:none;transition:background .12s,color .12s}
 button:hover:not(:disabled),.btn:hover{background:var(--fg);color:var(--bg)}
 button:active:not(:disabled),.btn:active{transform:translateY(1px)}
@@ -169,7 +166,7 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .big{font-size:clamp(56px,14vw,170px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .hslide .big{font-size:clamp(48px,7vw,110px)}
 .hslide .big+.facts{margin-top:10px} /* у big line-height .9 — глифы залезают на facts, нужен зазор */
-.hslide .hours-h{font-size:clamp(34px,5.5vw,72px)} /* на этом слайде заголовок не должен упираться в график; вес как у .hslide h2 */
+/*shortcut: класс .hours-h в JSX остался мёртвым hooks-ом, кегль берёт .hslide h2; если график часов когда-нибудь встанет в одну колонку с заголовком — вернуть отдельный кегль*/
 /* «Твои 3 связи»: ты слева крупно, три человека справа в столбик с полосами-долями */
 .tri{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px clamp(18px,3vw,40px);align-items:center;margin-top:6px}
 .tri-me{display:grid;justify-items:center;gap:6px;text-align:center}
@@ -188,6 +185,8 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .hcol{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:pointer}
 .hcol i{width:100%;background:var(--fg);min-height:2px;transform-origin:bottom;animation:grow-up .5s ease-out both;animation-delay:calc(var(--i)*18ms)}
 @keyframes grow-up{from{transform:scaleY(0)}}
+/* столбики «раскладываются» только когда слайд во вьютпорте (.sec.in) — иначе на скролл-странице анимация отыграла бы вне экрана при загрузке */
+.sec:not(.in) .hcol i,.sec:not(.in) .tri-bar i{animation-play-state:paused}
 .hcol i.pk{background:var(--accent)}
 .hcol:hover i{background:var(--soft)}
 .hpeak{position:absolute;top:-24px;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
@@ -220,14 +219,35 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}
 small{display:block;color:var(--mute);overflow-wrap:anywhere}
 /* еле заметная рамка: показывает границы окна со связями, когда его сдвинули/приблизил */
-.graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:none;border:1px solid var(--line-soft);border-radius:16px}
+.graph{display:block;width:100%;height:min(66vh,620px);min-height:380px;margin:8px auto 0;background:transparent;touch-action:pan-y;border:1px solid var(--line-soft);border-radius:16px} /* pan-y: вертикальный свайп листает слайды, горизонтальный драг панорамирует граф */
 /* «Кто с кем»: заголовок слева, граф справа на ~2/3 и почти во всю высоту слайда */
 /* слайд тянется на всю высоту f-body: рамка графа забирает свободное место, молчуны/подпись — своя высота */
-.graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;align-items:stretch}
-.graphslide .hbody{display:flex;flex-direction:column;min-height:0}
-.graphslide .graph{flex:1;min-height:0;height:auto}
+/* min-height:0 — иначе flex-item не сжимается ниже intrinsic-height svg и граф лезет за секцию */
+.graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;align-items:stretch}
+.graphslide .hbody{display:flex;flex-direction:column;min-height:0;position:relative}
+/* svg absolute в gwrap — иначе его intrinsic-aspect height раздувает секцию (.sec min-height, не height) и граф не влезает в экран */
+.graphslide .gwrap{position:relative;flex:1;min-height:0}
+.graphslide .graph{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
-.gpan{cursor:grab;user-select:none}
+/* «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок (высоту и сдвиг считает EventsSec) */
+.ev-sec{scroll-snap-align:start} /* без snap-stop: секция выше вьюпорта — внутри можно остановиться */
+.ev-pin{position:sticky;top:0;display:flex;flex-direction:column;gap:clamp(10px,2vh,18px);padding:28px 0 12px;overflow:hidden}
+.ev-t{display:flex;align-items:baseline;gap:14px}
+.ev-t h2{font-size:clamp(28px,4.5vw,56px)}
+.ev-t span{font-size:12px;font-weight:700;color:var(--mute)}
+.ev-track{flex:1;min-height:0;display:flex;gap:clamp(16px,2.5vw,36px);align-items:stretch;will-change:transform}
+.ev-month{flex:none;width:min(320px,68vw);display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center} /* месяц по центру пина, а не прижат к верху */
+.ev-mh{margin:0;font-size:clamp(20px,2.6vw,32px);font-weight:800;letter-spacing:-.03em;border-bottom:1px solid var(--line);padding-bottom:6px}
+.ev-evs{display:flex;flex-direction:column;gap:8px;min-width:0} /* без flex:1 — иначе заползает на всю высоту месяца и justify-content месяца бессмыслен */
+.ev-ev{border:1px solid var(--line-soft);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.ev-ev time{font-size:11px;font-weight:700;color:var(--accent)}
+.ev-ev b{font-size:15px;line-height:1.25}
+.ev-ev p{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.ev-empty{border-style:dashed;color:var(--mute);text-align:center;padding:12px;flex:1;min-height:44px}
+.ev-prog{height:2px;background:var(--line-soft)}
+.ev-prog i{display:block;height:100%;width:0;background:var(--accent)}
+.ev-hint{margin:0;font-size:11px;color:var(--mute);text-align:center;letter-spacing:.08em;text-transform:uppercase}
+.ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}

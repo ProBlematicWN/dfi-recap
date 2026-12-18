@@ -2,11 +2,13 @@
 node_modules
 dist
 data/*.json
+!data/events.json
 *.log
 voice_events.json
 voice_stats.json
 exports/
 media/
+avatars/
 __pycache__/
 .pi/
 refs/

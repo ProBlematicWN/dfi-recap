@@ -14,22 +14,26 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
     await p.click('button:has-text("Получить рекап")')
     await p.waitForSelector('.frame')
     await p.waitForTimeout(2200)
-    const cards = await p.locator('.bbg-card').count()
+    const cards = await p.locator('.bbg-msg').count() // скелетоны в колонках водопада
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     console.log(`${w}px case=${c}: карточек=${cards}, горизонт.скролл=${overflow}`)
     await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-case${c}.png`})
     // остальные слайды: кликаем вправо и снимаем каждый (только при полном наборе карточек, чтобы не плодить файлы)
     if (c === '8') {
       for (let k = 1; k < 40; k++) {
-        const next = p.locator('.nav button').nth(1)
-        if (!await next.isVisible().catch(() => false)) break
-        const label = await next.textContent()
-        await next.click()
-        await p.waitForTimeout(120)
+        await p.keyboard.press('ArrowRight')
+        // плавный скролл: ждём, пока .f-body доедет, иначе снимем в полёте
+        let prev = -1, stable = 0
+        for (let t = 0; t < 25; t++) {
+          await p.waitForTimeout(80)
+          const top = await p.$eval('.f-body', el => el.scrollTop)
+          if (top === prev) { if (++stable >= 3) break } else stable = 0
+          prev = top
+        }
         const ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
         if (ov) console.log(`${w}px слайд ${k + 2}: ГОРИЗОНТАЛЬНЫЙ СКРОЛЛ`)
         await p.screenshot({path: `/tmp/dfi-shots/slide-${w}-${String(k + 2).padStart(2, '0')}.png`})
-        if (label !== '→') break
+        if (await p.$eval('.f-body', el => el.scrollTop >= el.scrollHeight - el.clientHeight - 2)) break // дошли до конца
       }
     }
     await p.close()

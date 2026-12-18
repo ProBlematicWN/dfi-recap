@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """python tools/build_recap.py ПАПКА_С_ЭКСПОРТАМИ [voice_stats.json] > data/recap.json
 Экспорты нужны в JSON, в UTC, с тродами."""
-import json, sys, glob, re, collections as C
+import json, sys, glob, re, random, collections as C
 from datetime import date, datetime, timedelta
 sys.stdout.reconfigure(encoding='utf-8')
 STOP = set('это как что так для или его она они было были если когда тоже просто только можно есть ещё еще нет вот уже тебя меня тут там весь всё все чего чтобы потому'.split())
@@ -55,12 +55,17 @@ for m in msgs:
         rxr.append({'emoji': r['emoji']['name'], 'emojiImg': r['emoji']['imageUrl'], 'count': len(others) or r['count']})
     u['rx_in'] += tot; G_rx += tot
     pop = sum(r['count'] for r in rxr)
-    # кандидаты в топ-«сообщений» для фона на первом слайде: метрики + id вложений (для превью медиа), текстов тут нет
-    if pop: u['cand'].append((pop, rxr, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
+    # кандидаты в фоновые сообщения первого слайда: всё, что с реакциями, текстом или вложениями — снежинки будут разными
+    if pop or txt.strip() or m['attachments']: u['cand'].append((pop, rxr, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
     if pop and (not u['best'] or pop > u['best']['rx']):
         r0 = max(rxr, key=lambda r: r['count']) # реакция с наибольшим числом людей — покажем на карточке best
         u['best'] = {'rx': pop, 'emoji': r0['emoji'], 'emojiImg': r0['emojiImg'], 'reactions': sorted(rxr, key=lambda r: -r['count']), 'ts': m['timestamp'], 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
                     'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
+# общий пул сообщений всех авторов — чужие снежинки в фоне каждого юзера; по месяцам, чтобы семплинг был дёшевым
+pool_m = C.defaultdict(list)
+for uid, u in U.items():
+    for c in u['cand']: pool_m[c[4][:7]].append((uid, c))
+months = sorted(pool_m)
 act = sorted([(k, u) for k, u in U.items() if u['n']], key=lambda x: -x[1]['n'])
 rank = {k: i+1 for i, (k, _) in enumerate(act)}
 # «кто с кем»: вес ребра = ответы в обе стороны, у каждого не больше 3 связей
@@ -83,10 +88,17 @@ for k, u in U.items():
     if rp0:
         tid = rp0[0][0]; tu = U.get(tid)
         if tu: rp_u = dict(id=tid, name=tu['name'], avatar=tu['avatar'])
+    # фон BlurBg: свои 8 горячих по популярности + 8 чужих с всего сервера (по одному из 8 случайных месяцев, сид на id юзера — микс у каждого свой, но пересборки детерминированы)
+    cs = sorted(u['cand'], key=lambda c: (c[0], c[4]), reverse=True)[:8]
+    rng = random.Random(k)
+    others = []
+    for mth in rng.sample(months, min(8, len(months))):
+        p = next((p for p in rng.sample(pool_m[mth], min(5, len(pool_m[mth]))) if p[0] != k), None)
+        if p: others.append(p)
     d = dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n'], rank=rank.get(k), att=u['att'], ment=u['ment'], repl_in=u['repl_in'], rx_in=u['rx_in'], rx_out=u['rx_out'], first_ts=u['first'],
              hours=u['hours'], ch=top(u['ch'], 5), w=top(u['w'], 5), rp=top(u['rp'], 1), rp_u=rp_u, best=u['best'],
-             # топ по «популярности» (разные люди поставившие реакцию) для BlurBg: rx, реакции [{emoji,emojiImg,count}], длина текста, вложения. При равенстве — более свежее выше
-             top=[dict(rx=t, reactions=rx, len=len(x), att=a, text=x[:80]) for t, rx, x, a, _ in sorted(u['cand'], key=lambda c: (c[0], c[4]), reverse=True)[:8]])
+             # топ для BlurBg: rx, реакции [{emoji,emojiImg,count}], длина текста, вложения, author (карточка фона рисует его аватар/ник). При равенстве — более свежее выше
+             top=[dict(rx=c[0], reactions=c[1], len=len(c[2]), att=c[3], text=c[2][:80], author=dict(id=uid, name=U[uid]['name'], avatar=U[uid]['avatar'])) for uid, c in [(k, c) for c in cs] + others])
     if k in vu:
         v = vu[k]; d['voice'] = dict(h=round(v['seconds']/3600, 1), rank=vrank[k], sessions=v['sessions'], top=next(iter(v['channels']), None))
     users[k] = d
