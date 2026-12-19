@@ -58,6 +58,9 @@ function PeriodChart({series,totals}){
   const cur=sel!=null?rows[sel]:null
   // итог — из данных (не сумма округлённых столбцов), сумма столбцов — только фолбэк
   const H=totals?.h??rows.reduce((a,r)=>a+r.h,0)
+  // отсечка времён года: тик под столбцом там, где сезон месяца меняется (12–2 зима, 3–5 весна, 6–8 лето, 9–11 осень); у недель сезон — по месяцу начала
+  const seas=k=>{const mo=+k.slice(5,7);return mo===12||mo<=2?0:mo<=5?1:mo<=8?2:3}
+  const ticks=<div className="pticks">{rows.map((r,i)=><i key={r.k} className={i<rows.length-1&&seas(rows[i+1].k)!==seas(r.k)?'b':''}/>)}</div>
   // сброс выделения — при уходе с графика ЦЕЛИКОМ, а не с каждого столбика (иначе текст мелькает при ведении курсора вдоль)
   const chart=(val,mx)=>(<div className="hchart pch" key={per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
     {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
@@ -72,6 +75,7 @@ function PeriodChart({series,totals}){
       <div>
         <p className="plabel pt">текст</p>
         {chart(r=>r.n,mxN)}
+        {ticks}
         <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}</span>}</p>
       </div>
       <div>
@@ -85,6 +89,7 @@ function PeriodChart({series,totals}){
             <i className={i===sel?'pk':''} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
           </div>)}
         </div>
+        {ticks}
         <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе</span>}</p>
       </div>
     </div>

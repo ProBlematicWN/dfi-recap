@@ -210,18 +210,24 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .plabel{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .hslide .pbig{font-size:clamp(30px,3.4vw,46px)} /* .hslide .big важнее, поэтому с тем же весом */
 .hchart.pch{margin-top:10px;height:84px}
+/* отсечки времён года под графиком: тик по центру зазора между столбцами на границе сезонов; зазор зеркалит .hchart */
+.pticks{display:flex;gap:3px;margin-top:4px}
+.pticks i{flex:1;height:6px;position:relative}
+.pticks i.b::after{content:'';position:absolute;top:0;right:-2px;width:1px;height:6px;background:var(--line)}
+@media (max-width:760px){.pticks{gap:1px}.pticks i.b::after{right:-1px}}
 /* на широком — текст и войс в две колонки, на узком — стопкой */
 .pblocks{display:grid;gap:18px 32px}
 @media (min-width:900px){
   /* колонки расплющиваем (display:contents) и раскладываем по строкам явно —
      оба графика попадают в одну строку и стоят на одном уровне, несмотря на число+подпись у войса */
-  .pblocks{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto}
+  .pblocks{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto auto}
   .pblocks>div{display:contents}
   .pblocks .pt{grid-area:1/1}
   .pblocks .pv{grid-area:1/2}
   .pblocks .ph{grid-area:2/2}
   .pblocks .hchart{grid-area:3}
-  .pblocks .hread{grid-area:4}
+  .pblocks .pticks{grid-area:4}
+  .pblocks .hread{grid-area:5}
 }
 .psub{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
 /* слайд 6: оба графика одного цвета (белый), наведение — розовое на обоих */
