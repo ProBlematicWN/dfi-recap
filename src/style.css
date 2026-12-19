@@ -224,8 +224,6 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
   .pblocks .hread{grid-area:4}
 }
 .psub{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
-/* неполный последний период: контур вместо заливки */
-.hcol i.part{background:transparent;outline:1px dashed var(--fg);outline-offset:-1px}
 /* слайд 6: оба графика одного цвета (белый), наведение — розовое на обоих */
 .pch .hcol:hover i{background:var(--accent)}
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}

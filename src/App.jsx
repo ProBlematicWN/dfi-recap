@@ -49,7 +49,7 @@ const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}
 // «Сервер в цифрах»: активность по месяцам/неделям, текст и войс — раздельно (свой заголовок, своё число, свой график).
 // Селектор частотности один на оба; при переключении чарты перемонтируются (key) и столбцы «раскладываются» заново
 // grow-up-анимацией: месяцы — крупнее, недели — мельче. Наведение синхронизирует период на обоих графиках
-function PeriodChart({series,period,totals}){
+function PeriodChart({series,totals}){
   const[per,setPer]=useState('m')
   const[sel,setSel]=useState(null)
   const rows=series?.[per]||[]
@@ -58,27 +58,21 @@ function PeriodChart({series,period,totals}){
   const cur=sel!=null?rows[sel]:null
   // итог — из данных (не сумма округлённых столбцов), сумма столбцов — только фолбэк
   const H=totals?.h??rows.reduce((a,r)=>a+r.h,0)
-  // бакет «неполный», если period.to (последнее сообщение) попал внутрь него: конец месяца — 1-е число след. месяца, конец недели — пн+7д
-  const to=period?.to?new Date(period.to):null
-  const part=k=>{if(!to)return false
-    const end=per==='m'?new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7),1)):new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)+7))
-    return to<end}
   // сброс выделения — при уходе с графика ЦЕЛИКОМ, а не с каждого столбика (иначе текст мелькает при ведении курсора вдоль)
   const chart=(val,mx)=>(<div className="hchart pch" key={per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
     {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
-      <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${val(r)/mx*100}%`,'--i':i}}/>
+      <i className={i===sel?'pk':''} style={{height:`${val(r)/mx*100}%`,'--i':i}}/>
     </div>)}
   </div>)
-  const partTag=cur&&part(cur.k)?' · неполный':''
   return <>
     <div className="pnav">
-      {[['m','месяцы'],['w','недели']].map(([k,t])=><button key={k} className={per===k?'on':''} onClick={()=>{setPer(k);setSel(null)}}>{t}</button>)}
+      {[['m','месяц'],['w','неделя']].map(([k,t])=><button key={k} className={per===k?'on':''} onClick={()=>{setPer(k);setSel(null)}}>{t}</button>)}
     </div>
     <div className="pblocks">
       <div>
         <p className="plabel pt">текст</p>
         {chart(r=>r.n,mxN)}
-        <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</span>}</p>
+        <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}</span>}</p>
       </div>
       <div>
         <p className="plabel pv">войс</p>
@@ -88,10 +82,10 @@ function PeriodChart({series,period,totals}){
         </div>
         <div className="hchart pch pcv" key={'v'+per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
           {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
-            <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
+            <i className={i===sel?'pk':''} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
           </div>)}
         </div>
-        <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе{partTag}</span>}</p>
+        <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе</span>}</p>
       </div>
     </div>
   </>
@@ -381,7 +375,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
   s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
     <div className="big"><BigNum n={g.n}/></div>
     <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
-    <PeriodChart series={g.series} period={g.period} totals={{h:g.voice.h}}/>
+    <PeriodChart series={g.series} totals={{h:g.voice.h}}/>
   </div></div>)
   s.push(<EventsSec key="ev" events={ev} scrollRef={scrollRef}/>)
   s.push(<div className="hslide"><h2>Топ<br/>чаттеров</h2><div className="hbody">
