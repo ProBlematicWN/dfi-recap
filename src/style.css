@@ -210,7 +210,17 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .hchart.pch{margin-top:10px;height:84px}
 /* на широком — текст и войс в две колонки, на узком — стопкой */
 .pblocks{display:grid;gap:18px 32px}
-@media (min-width:900px){.pblocks{grid-template-columns:1fr 1fr}}
+@media (min-width:900px){
+  /* колонки расплющиваем (display:contents) и раскладываем по строкам явно —
+     оба графика попадают в одну строку и стоят на одном уровне, несмотря на число+подпись у войса */
+  .pblocks{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto}
+  .pblocks>div{display:contents}
+  .pblocks .pt{grid-area:1/1}
+  .pblocks .pv{grid-area:1/2}
+  .pblocks .ph{grid-area:2/2}
+  .pblocks .hchart{grid-area:3}
+  .pblocks .hread{grid-area:4}
+}
 .psub{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
 /* неполный последний период: контур вместо заливки */
 .hcol i.part{background:transparent;outline:1px dashed var(--fg);outline-offset:-1px}

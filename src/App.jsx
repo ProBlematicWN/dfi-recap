@@ -76,14 +76,16 @@ function PeriodChart({series,period,totals}){
     </div>
     <div className="pblocks">
       <div>
-        <p className="plabel">текст</p>
+        <p className="plabel pt">текст</p>
         {chart(r=>r.n,mxN)}
         <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</span>}</p>
       </div>
       <div>
-        <p className="plabel">войс</p>
-        <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
-        <p className="psub">суммарных часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        <p className="plabel pv">войс</p>
+        <div className="ph">
+          <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
+          <p className="psub">суммарных часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        </div>
         <div className="hchart pch pcv" key={'v'+per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
           {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
             <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
