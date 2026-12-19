@@ -193,7 +193,9 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .haxis{position:relative;height:22px}
 .haxis span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mute)}
 .haxis i{width:1px;height:5px;background:var(--line)}
-.hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg)}
+/* min-height — строка зарезервирована всегда: при наведении появляется текст, и если высота пустая,
+   слайд с align-items:center дёргается вверх (график «прыгает» под курсором) */
+.hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg);min-height:1.5em}
 /* значение периода появляется с фейдом при наведении (перемонтируется по key) */
 @keyframes hfade{from{opacity:0}}
 .hfade{display:inline-block;animation:hfade .25s ease-out}
