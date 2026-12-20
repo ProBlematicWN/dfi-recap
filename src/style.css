@@ -265,8 +265,11 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-flakes{position:absolute;inset:0;overflow:hidden}
 .ev-flake{position:absolute;top:0;will-change:transform;animation:ev-snow var(--dur,44s) linear infinite} /* свой дрейф: путь задаётся переменными --t0/--t1 (скорость у снежинок разная, а цикл общий — фазы не расползаются) */
 @keyframes ev-snow{0%{transform:translate(0,var(--t0,100vh))}50%{transform:translate(var(--sw,0),calc((var(--t0,100vh) + var(--t1,-70vh))/2))}100%{transform:translate(0,var(--t1,-70vh))}}
-.ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft)} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
+.ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
 .ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
+/* лайтбокс медиа событий: портал в body, фото в натуральном размере, но не больше 80% вьюпорта, фон затянут и размыт */
+.ev-lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,9,32,.82);backdrop-filter:blur(10px);cursor:zoom-out}
+.ev-lb img{max-width:80vw;max-height:80vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line-soft);box-shadow:0 24px 80px rgba(0,0,0,.55);cursor:default}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
 @media (max-width:760px){.ev-panel{flex-direction:column;gap:14px}.ev-left{width:100%;justify-content:flex-start;gap:6px}.ev-right{flex:1;min-height:0}}
 @media (prefers-reduced-motion:reduce){.ev-flake{animation:none;transform:translateY(var(--rest,0))}} /* как у фоновых снежинок — статичная рассыпка */

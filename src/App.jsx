@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState,cloneElement} from 'react'
+import{createPortal}from'react-dom'
 import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 // единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
@@ -281,7 +282,7 @@ function BlurBg({top}){
 // по x разброс по всей ширине; размер случайный в -50%..+20% от базового, и если снежинка
 // перекрывается по x с соседней по фазе и выше зазора между ними — усаживается (см. цикл ниже);
 // край/покачивание/статичный режим — детерминированный джиттер jit
-function ImgFlakes({imgs,alt}){
+function ImgFlakes({imgs,alt,onPick}){
   if(!imgs?.length)return<div className="ev-none">фоток пока нет</div>
   const M=imgs.length,DUR=44
   const iw=window.innerWidth,ih=window.innerHeight
@@ -301,7 +302,7 @@ function ImgFlakes({imgs,alt}){
   return <div className="ev-flakes">
     {f.map(({src,b2,ph,k,L,s})=>{
       return <div className="ev-flake" key={src} style={{left:`${L}%`,'--s':s.toFixed(2),'--sw':`${(b2%60)-30}px`,'--t0':`${Math.round(100*k)}vh`,'--t1':`${Math.round(-70*k)}vh`,'--dur':`${DUR}s`,'--rest':`${90-ph*110}vh`,animationDelay:`-${(ph*DUR).toFixed(1)}s`}}>
-        <img src={src} alt={alt}/>
+        <img src={src} alt={alt} onClick={()=>onPick?.(src)} />
       </div>
     })}
   </div>
@@ -310,6 +311,15 @@ function ImgFlakes({imgs,alt}){
 // вертикальный скролл гонит панели вбок. Высота секции = вьюпорт + оверфлоу трека (считаем сами).
 function EventsSec({events,scrollRef,num,total}){
   const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null)
+  // лайтбокс: клик по снежинке — фото в оригинальном размере, но не больше 80% вьюпорта;
+  // рендерим порталом в body: у .ev-track will-change:transform, иней сайд-фиксы считались бы от трека
+  const[lb,setLb]=useState(null)
+  useEffect(()=>{
+    if(!lb)return
+    const h=e=>{if(e.key==='Escape')setLb(null)}
+    window.addEventListener('keydown',h)
+    return()=>window.removeEventListener('keydown',h)
+  },[lb])
   // панель на каждое событие; год — самый частый среди событий, иначе год сайта
   const{evs,year}=useMemo(()=>{
     const ys={}
@@ -350,11 +360,12 @@ function EventsSec({events,scrollRef,num,total}){
             <h3>{e.title}</h3>
             {e.text&&<p>{e.text}</p>}
           </div>
-          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title}/></div>
+          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title} onPick={setLb}/></div>
         </article>)}
       </div>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
     </div>
+    {lb&&createPortal(<div className="ev-lb" onClick={()=>setLb(null)}><img src={lb} alt="" onClick={e=>e.stopPropagation()} /></div>,document.body)}
   </section>
 }
 
@@ -478,6 +489,7 @@ export default function App(){
       el.scrollTo({top:r.top-f.top+el.scrollTop+tgt*step,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
       return true}
     const kd=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
+      if(document.querySelector('.ev-lb'))return // лайтбокс открыт — стрелки слайдам не принадлежат
       const d={ArrowLeft:-1,ArrowUp:-1,PageUp:-1,ArrowRight:1,ArrowDown:1,PageDown:1}[e.key]
       if(d!=null){e.preventDefault();if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&evStep(d))return;goTo(i+d)}
       else if(e.key==='Home'){e.preventDefault();goTo(0)}
