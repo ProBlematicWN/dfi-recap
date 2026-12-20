@@ -250,22 +250,29 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graphslide .gwrap{position:relative;flex:1;min-height:0}
 .graphslide .graph{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
-/* «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок (высоту и сдвиг считает EventsSec) */
+/* «События года»: пин-секция — каждое событие на весь экран (слева текст, справа слайд-шоу), вертикальный скролл гонит панели вбок (высоту и сдвиг считает EventsSec) */
 .ev-sec{scroll-snap-align:start} /* без snap-stop: секция выше вьюпорта — внутри можно остановиться */
 .ev-pin{position:sticky;top:0;display:flex;flex-direction:column;gap:clamp(10px,2vh,18px);padding:28px 0 12px;overflow:hidden}
 .ev-t{display:flex;align-items:baseline;gap:14px}
 .ev-t h2{font-size:clamp(28px,4.5vw,56px)}
 .ev-t span{font-size:12px;font-weight:700;color:var(--mute)}
-.ev-track{flex:1;min-height:0;display:flex;gap:clamp(16px,2.5vw,36px);align-items:stretch;will-change:transform}
-.ev-month{flex:none;width:min(320px,68vw);display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center} /* месяц по центру пина, а не прижат к верху */
-.ev-mh{margin:0;font-size:clamp(20px,2.6vw,32px);font-weight:800;letter-spacing:-.03em;border-bottom:1px solid var(--line);padding-bottom:6px}
-.ev-evs{display:flex;flex-direction:column;gap:8px;min-width:0} /* без flex:1 — иначе заползает на всю высоту месяца и justify-content месяца бессмыслен */
-.ev-ev{border:1px solid var(--line-soft);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left}
-.ev-ev time{font-size:11px;font-weight:700;color:var(--accent)}
-.ev-ev b{font-size:15px;line-height:1.25}
-.ev-ev p{margin:2px 0 0;font-size:13px;color:var(--soft)}
-.ev-empty{border-style:dashed;color:var(--mute);text-align:center;padding:12px;flex:1;min-height:44px}
+.ev-track{flex:1;min-height:0;display:flex;will-change:transform}
+.ev-panel{flex:none;width:100%;height:100%;display:flex;gap:clamp(20px,4vw,56px);min-width:0}
+.ev-left{width:clamp(240px,34%,440px);flex:none;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+.ev-left time{font-size:12px;font-weight:700;color:var(--accent)}
+.ev-left h3{margin:0;font-size:clamp(24px,3.4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.ev-left p{margin:0;font-size:14px;line-height:1.45;color:var(--soft)}
+.ev-right{flex:1;min-width:0;position:relative}
+.ev-sl{position:absolute;inset:0;overflow:hidden;border:1px solid var(--line-soft)}
+.ev-sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .9s ease,transform 5s ease-out} /* наезд зума на активной фотке */
+.ev-sl img.on{opacity:1;transform:scale(1)}
+.ev-dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.ev-dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .3s}
+.ev-dots i.on{background:var(--accent)}
+.ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
+@media (max-width:760px){.ev-panel{flex-direction:column;gap:14px}.ev-left{width:100%;justify-content:flex-start;gap:6px}.ev-right{flex:1;min-height:0}}
+@media (prefers-reduced-motion:reduce){.ev-sl img{transition:opacity .2s linear}.ev-sl img.on{transform:none}} /* без наезда зума */
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}

@@ -273,21 +273,31 @@ function BlurBg({top}){
   </div>
 }
 
-const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь']
-// «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок.
-// Высота секции = вьюпорт + горизонтальный оверфлоу трека (считаем сами), внутри — липкая пин-шапка
+// слайд-шоу фоток события: кроссфейд с лёгким наездом зума, автопрокрутка раз в 4 с
+function Slideshow({imgs,alt}){
+  const[i,setI]=useState(0)
+  useEffect(()=>{
+    if(imgs.length<2)return
+    const t=setInterval(()=>setI(x=>(x+1)%imgs.length),4000)
+    return()=>clearInterval(t)
+  },[imgs])
+  if(!imgs.length)return<div className="ev-none">фоток пока нет</div>
+  return <div className="ev-sl">
+    {imgs.map((src,j)=><img key={src} src={src} alt={alt} className={j===i?'on':''}/>)}
+    {imgs.length>1&&<div className="ev-dots">{imgs.map((_,j)=><i key={j} className={j===i?'on':''}/>)}</div>}
+  </div>
+}
+// «События года»: пин-секция — каждое событие на весь экран (слева текст, справа слайд-шоу),
+// вертикальный скролл гонит панели вбок. Высота секции = вьюпорт + оверфлоу трека (считаем сами).
 function EventsSec({events,scrollRef,num,total}){
   const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null)
-  // раскидываем события по месяцам; год — самый частый среди событий, иначе год сайта
-  const{months,year}=useMemo(()=>{
+  // панель на каждое событие; год — самый частый среди событий, иначе год сайта
+  const{evs,year}=useMemo(()=>{
     const ys={}
     for(const e of events||[])if(e?.date)ys[e.date.slice(0,4)]=(ys[e.date.slice(0,4)]||0)+1
     const year=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(YEAR)
-    const months=Array.from({length:12},()=>[])
-    for(const e of events||[]){const m=+(e?.date?.slice(5,7)||0)-1
-      if(e?.date?.startsWith(year)&&m>=0&&m<12)months[m].push(e)}
-    for(const l of months)l.sort((a,b)=>a.date.localeCompare(b.date))
-    return{months,year}
+    const evs=(events||[]).filter(e=>e?.date?.startsWith(year)).sort((a,b)=>a.date.localeCompare(b.date))
+    return{evs,year}
   },[events])
   useEffect(()=>{
     const el=scrollRef.current,sec=secRef.current
@@ -310,21 +320,19 @@ function EventsSec({events,scrollRef,num,total}){
     el.addEventListener('scroll',onScroll,{passive:true})
     window.addEventListener('resize',onScroll)
     return()=>{ro.disconnect();el.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);cancelAnimationFrame(raf)}
-  },[months,scrollRef])
+  },[evs,scrollRef])
   return <section className="ev-sec" ref={secRef}>
     <div className="ev-pin" ref={pinRef}>
       <header className="ev-t"><h2>События года</h2><span>{year}</span></header>
       <div className="ev-track" ref={trackRef}>
-        {months.map((evs,m)=><div className="ev-month" key={m}>
-          <h3 className="ev-mh">{MONTHS[m]}</h3>
-          <div className="ev-evs">
-            {evs.length?evs.map((e,j)=><article className="ev-ev" key={j}>
-              <time dateTime={e.date}>{e.date.slice(8,10)}.{e.date.slice(5,7)}</time>
-              <b>{e.title}</b>
-              {e.text&&<p>{e.text}</p>}
-            </article>):<div className="ev-ev ev-empty">—</div>}
+        {evs.map(e=><article className="ev-panel" key={e.date+e.title}>
+          <div className="ev-left">
+            <time dateTime={e.date}>{e.date.slice(8,10)}.{e.date.slice(5,7)}</time>
+            <h3>{e.title}</h3>
+            {e.text&&<p>{e.text}</p>}
           </div>
-        </div>)}
+          <div className="ev-right"><Slideshow imgs={e.imgs||[]} alt={e.title}/></div>
+        </article>)}
       </div>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
     </div>
@@ -434,11 +442,25 @@ export default function App(){
     return()=>io.disconnect()},[r])
   const goTo=n=>{const el=scrollRef.current;if(!el)return
     el.children[Math.max(0,Math.min(ns-1,n))]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
-  // стрелки клавиатуры листают слайды, как кнопки ←/→ (плюс вверх/вниз, PageUp/Down, Home/End)
+  // стрелки клавиатуры листают слайды, как кнопки ←/→ (плюс вверх/вниз, PageUp/Down, Home/End);
+  // внутри секции «События года» ←/→ сначала листают события (панорама на панель), на край секции — переходят в соседний слайд
   useEffect(()=>{if(!ns)return
+    const evStep=d=>{
+      const el=scrollRef.current,sec=el?.children[i]
+      if(!sec?.classList?.contains('ev-sec'))return false
+      const f=el.getBoundingClientRect(),r=sec.getBoundingClientRect()
+      const ov=sec.offsetHeight-el.clientHeight,n=sec.querySelectorAll('.ev-panel').length
+      if(ov<=0||n<2)return false
+      const step=ov/(n-1),off=f.top-r.top
+      if(off<-4||off>ov+4)return false
+      const idx=Math.max(0,Math.min(n-1,Math.round(off/step)))
+      const tgt=d>0?(idx<n-1?idx+1:null):(idx>0?idx-1:null)
+      if(tgt==null)return false
+      el.scrollTo({top:r.top-f.top+el.scrollTop+tgt*step,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+      return true}
     const kd=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
       const d={ArrowLeft:-1,ArrowUp:-1,PageUp:-1,ArrowRight:1,ArrowDown:1,PageDown:1}[e.key]
-      if(d!=null){e.preventDefault();goTo(i+d)}
+      if(d!=null){e.preventDefault();if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&evStep(d))return;goTo(i+d)}
       else if(e.key==='Home'){e.preventDefault();goTo(0)}
       else if(e.key==='End'){e.preventDefault();goTo(ns-1)}}
     window.addEventListener('keydown',kd)

@@ -9,6 +9,11 @@ const fixAvatars=o=>{if(typeof o==='string')return o.replace(/https:\/\/cdn\.dis
 fixAvatars(DATA)
 const MEDIA=fs.existsSync('media/manifest.json')?JSON.parse(fs.readFileSync('media/manifest.json','utf8')):{}
 const EVENTS=fs.existsSync('data/events.json')?JSON.parse(fs.readFileSync('data/events.json','utf8')):{events:[]}
+// у события поле img = папка в events-media/ с фотками слайд-шоу; список сканируем на запрос — новые фотки видны без рестарта
+const EVEXT=new Set(['.png','.jpg','.jpeg','.webp','.gif','.avif'])
+const withImgs=e=>{const slug=e.img?path.basename(String(e.img)):null;let imgs=[]
+if(slug)try{imgs=fs.readdirSync(path.resolve('events-media',slug)).filter(f=>EVEXT.has(path.extname(f).toLowerCase())).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(f=>'/events-media/'+encodeURIComponent(slug)+'/'+encodeURIComponent(f))}catch{}
+return{...e,imgs}}
 const sign=v=>crypto.createHmac('sha256',SESSION_SECRET).update(v).digest('base64url')
 const pack=o=>{const b=Buffer.from(JSON.stringify(o)).toString('base64url');return b+'.'+sign(b)}
 const unpack=s=>{if(!s)return;const[b,g]=s.split('.');if(!g||g.length!==sign(b).length||!crypto.timingSafeEqual(Buffer.from(g),Buffer.from(sign(b))))return;const o=JSON.parse(Buffer.from(b,'base64url'));return o.exp>Date.now()?o:undefined}
@@ -38,8 +43,12 @@ const auth=(req,res,next)=>{const s=unpack(cookies(req).s);if(!s)return res.stat
 app.get('/api/me',auth,(req,res)=>res.json(req.user))
 app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?DATA.users[q]||Object.values(DATA.users).find(u=>u.name&&u.name.toLowerCase()===String(q).toLowerCase())||null:DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
 // события года — отдельный файл (переживает пересборку рекапа), формат в AGENTS.md
-app.get('/api/events',auth,(req,res)=>res.json(EVENTS))
+app.get('/api/events',auth,(req,res)=>res.json({events:(EVENTS.events||[]).map(withImgs)}))
 app.get('/media/:id',auth,(req,res)=>{const m=MEDIA[req.params.id];if(!m)return res.status(404).end();res.sendFile(path.resolve('media',m.file))})
+// фотки событий: файлы из events-media/<slug>/ (basename — защита от path traversal)
+app.get('/events-media/:slug/:file',auth,(req,res)=>{const slug=path.basename(req.params.slug),file=path.basename(req.params.file)
+if(!EVEXT.has(path.extname(file).toLowerCase()))return res.status(404).end()
+res.sendFile(path.resolve('events-media',slug,file))})
 app.get('/avatar/:id/:f',auth,async(req,res)=>{
   const{id,f}=req.params
   if(!/^\d+$/.test(id)||!/^[a-f0-9_]+\.[a-z0-9]+$/i.test(f))return res.status(400).end()
