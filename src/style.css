@@ -268,8 +268,11 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
 .ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
 /* лайтбокс медиа событий: портал в body, фото в натуральном размере, но не больше 80% вьюпорта, фон затянут и размыт */
-.ev-lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,9,32,.82);backdrop-filter:blur(10px);cursor:zoom-out}
-.ev-lb img{max-width:80vw;max-height:80vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line-soft);box-shadow:0 24px 80px rgba(0,0,0,.55);cursor:default}
+.ev-lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,9,32,.82);backdrop-filter:blur(10px);cursor:zoom-out;animation:lb-in .22s ease}
+.ev-lb img{max-width:80vw;max-height:80vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line-soft);box-shadow:0 24px 80px rgba(0,0,0,.55);cursor:default;animation:lb-img .28s cubic-bezier(.2,.8,.25,1)} /* открытие: фон проявляется, фото выезжает из лёгкого увеличенного состояния */
+@keyframes lb-in{from{opacity:0}}
+@keyframes lb-img{from{opacity:0;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.ev-lb,.ev-lb img{animation:none}}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
 @media (max-width:760px){.ev-panel{flex-direction:column;gap:14px}.ev-left{width:100%;justify-content:flex-start;gap:6px}.ev-right{flex:1;min-height:0}}
 @media (prefers-reduced-motion:reduce){.ev-flake{animation:none;transform:translateY(var(--rest,0))}} /* как у фоновых снежинок — статичная рассыпка */
