@@ -2,7 +2,7 @@ import express from 'express'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-const {DISCORD_CLIENT_ID:ID,DISCORD_CLIENT_SECRET:SECRET,GUILD_ID,REDIRECT_URI,SESSION_SECRET,PORT=3000,DATA_FILE='data/recap.json'}=process.env
+const {DISCORD_CLIENT_ID:ID,DISCORD_CLIENT_SECRET:SECRET,GUILD_ID,REDIRECT_URI,SESSION_SECRET,GUEST_TOKEN,PORT=3000,DATA_FILE='data/recap.json'}=process.env
 const DATA=JSON.parse(fs.readFileSync(DATA_FILE,'utf8'))
 // аватарки с CDN подменяем на локальный кеш /avatar/:id/:file — файл качается в avatars/ при первом запросе и отдаётся с immutable-кешем
 const fixAvatars=o=>{if(typeof o==='string')return o.replace(/https:\/\/cdn\.discordapp\.com\/avatars\/(\d+)\/([a-f0-9_]+)\.(\w+)[^\s"')]*/g,'/avatar/$1/$2.$3');if(Array.isArray(o))return o.map(fixAvatars);if(o&&typeof o==='object')for(const k in o)o[k]=fixAvatars(o[k]);return o}
@@ -39,7 +39,12 @@ app.get('/auth/callback',async(req,res)=>{
     res.redirect('/')
   }catch{res.redirect('/?error=auth')}
 })
-const auth=(req,res,next)=>{const s=unpack(cookies(req).s);if(!s)return res.status(401).json({error:'unauth'});req.user=s;next()}
+const gh=x=>crypto.createHash('sha256').update(String(x)).digest('hex') // хеш для сравнения токена без утечки длины/времени
+// гостевой режим: сессия не обязательна — доступ по cookie g из секретного входа /?guest=<GUEST_TOKEN>
+const auth=(req,res,next)=>{const c=cookies(req),s=unpack(c.s)
+if(s){req.user=s;return next()}
+if(GUEST_TOKEN&&c.g&&gh(c.g)===gh(GUEST_TOKEN)){req.user={id:null,guest:1,name:'гость'};return next()}
+res.status(401).json({error:'unauth'})}
 app.get('/api/me',auth,(req,res)=>res.json(req.user))
 app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?(/^\d+$/.test(q)&&DATA.users[q]||null):DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
 // события года — отдельный файл (переживает пересборку рекапа), формат в AGENTS.md
@@ -63,7 +68,12 @@ app.get('/avatar/:id/:f',auth,async(req,res)=>{
     send()
   }catch{res.status(404).end()}
 })
-app.post('/auth/logout',(req,res)=>{setC(res,'s','',0);res.json({ok:1})})
+app.post('/auth/logout',(req,res)=>{setC(res,'s','',0);setC(res,'g','',0);res.json({ok:1})})
+// секретный гостевой вход: ставим cookie g и редиректим на URL без токена
+app.use((req,res,next)=>{if(GUEST_TOKEN&&req.query.guest&&gh(req.query.guest)===gh(GUEST_TOKEN)){setC(res,'g',GUEST_TOKEN,2592000)
+const p={...req.query};delete p.guest;const qs=new URLSearchParams(p).toString()
+return res.redirect(req.path+(qs?'?'+qs:''))}
+next()})
 app.use(express.static('dist'))
 app.get('*',(q,r)=>r.sendFile(path.resolve('dist/index.html')))
 app.listen(PORT,()=>console.log('http://localhost:'+PORT))
