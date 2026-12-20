@@ -242,10 +242,13 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 /* min-height:0 — иначе flex-item не сжимается ниже intrinsic-height svg и граф лезет за секцию */
 .graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;align-items:stretch}
 .graphslide .hbody{display:flex;flex-direction:column;min-height:0;position:relative}
+.graph-l{display:flex;flex-direction:column;min-width:0} /* левая колонка: заголовок сверху, сообщение «не попал на карту» прижато к низу */
+.gdesc{margin:12px 0 0;font-size:12px;color:var(--mute)} /* второстепенная подсказка под заголовком */
+.gmiss{margin:auto 0 0;font-size:12px;color:var(--mute)}
 /* svg absolute в gwrap — иначе его intrinsic-aspect height раздувает секцию (.sec min-height, не height) и граф не влезает в экран */
 .graphslide .gwrap{position:relative;flex:1;min-height:0}
 .graphslide .graph{position:absolute;inset:0;width:100%;height:100%}
-@media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
+@media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}.gmiss{margin-top:8px}}
 /* «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок (высоту и сдвиг считает EventsSec) */
 .ev-sec{scroll-snap-align:start} /* без snap-stop: секция выше вьюпорта — внутри можно остановиться */
 .ev-pin{position:sticky;top:0;display:flex;flex-direction:column;gap:clamp(10px,2vh,18px);padding:28px 0 12px;overflow:hidden}
@@ -271,10 +274,6 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .glabel{font:600 13px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px} /* 13px в units при масштабе ~0.93 даёт ≥12px на экране */
 @media (max-width:760px){.glabel{font-size:32px;stroke-width:7px}} /* svg на 375px масштабируется ~0.38× — 32 units ≈ 12px на экране */
 .gnum{font:700 12px var(--ff);fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
-.mute-d>summary{cursor:pointer;margin:8px 0;font-size:12px;color:var(--mute);text-align:center}
-.mute-d{padding-right:14px} /* длинный список скроллит .f-body — зазор, чтобы числа не прилипали к скролл-бару */
-.mute-d .trow{font-size:12px;color:var(--mute)}
-.mute-d .trow img{width:24px;height:24px}
 .err{color:#FF7096}
 /* экраны входа/приветствия: каркас как у слайдов, контент по центру экрана, розовый блок как на слайде 1 */
 .gate{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto} /* тот же каркас, что у фрейма — планка на месте */

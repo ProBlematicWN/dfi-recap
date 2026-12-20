@@ -134,12 +134,6 @@ function Gate({error,me,children}){
     <footer className="f-bot"><span/></footer>
   </div>
 }
-// молчуны — список в стиле «топ болтунов» (тrow/rk), по убыванию сообщений
-function MuteList({silent}){
-  return <details className="mute-d"><summary>Без связей · {silent.length}</summary>
-    {silent.map((n,i)=><p className="trow" key={n.id}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={n.avatar} title={n.name}/>{n.name}<span>{ru(n.n)}</span></p>)}
-  </details>
-}
 const ERR={not_member:'Только для участников сервера',state:'Не вышло войти — попробуй ещё раз',auth:'Не вышло войти — попробуй ещё раз'}
 
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
@@ -150,7 +144,7 @@ export function Graph({g,me}){
   // радиус отрисовки (на мобиле крупнее) и зона нажатия ≥40px на экране
   const R=n=>small?Math.max(n.r*2,42):n.r
   const HR=n=>small?Math.max(R(n),54):Math.max(n.r,26)
-  const{nodes,links,vb,silent}=useMemo(()=>{
+  const{nodes,links,vb}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
     // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
     const vis=g.graph.e.filter(([a,b,w])=>ids.has(a)&&ids.has(b)&&w>1)
@@ -191,16 +185,14 @@ export function Graph({g,me}){
     const xs=ns.map(n=>n.x),ys=ns.map(n=>n.y)
     const x0=xs.length?Math.min(...xs)-(small?100:75):-180,x1=xs.length?Math.max(...xs)+(small?100:75):180
     const y0=ys.length?Math.min(...ys)-(small?85:60):-180,y1=ys.length?Math.max(...ys)+(small?150:75):180
-    return{nodes:ns,links:ls,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id)).sort((a,b)=>b.n-a.n)}
+    return{nodes:ns,links:ls,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null}
   },[g])
   const maxW=Math.max(...links.map(l=>l.w),1)
   const nbr=useMemo(()=>{if(!sel)return null
     const s=new Set([sel])
     for(const l of links){if(l.source.id===sel)s.add(l.target.id);if(l.target.id===sel)s.add(l.source.id)}
     return s},[sel,links])
-  if(!vb&&!silent.length)return null
-  // все ноды без связей — только молчуны
-  if(!vb)return <MuteList silent={silent}/>
+  if(!vb)return null
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
@@ -224,7 +216,6 @@ export function Graph({g,me}){
       </g>)}
     </svg></div>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
-    {silent.length>0&&<MuteList silent={silent}/>}
   </>
 }
 
@@ -395,9 +386,10 @@ function slides({me:u,global:g},go,ev,scrollRef){
     s.push(<div className="hslide"><h2>Твои<br/>связи</h2><div className="hbody">
       <Tri u={u} g={g}/>
     </div></div>)
-  if(g.graph)s.push(<div className="hslide graphslide"><h2>Карта связей</h2><div className="hbody">
-    <Graph g={g} me={u}/>
-  </div></div>)
+  if(g.graph){const onMap=g.graph.e.some(([a,b,w])=>w>1&&(a===u?.id||b===u?.id))
+    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="gdesc">Каждая точка — участник сервера, линии — кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
+      <Graph g={g} me={u}/>
+    </div></div>)}
   s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
     <List items={g.w}/>
   </div></div>)
