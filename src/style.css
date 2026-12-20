@@ -102,7 +102,8 @@ p{margin:6px 0}
 .chat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
 /* обе колонки центрируются внутри своей высоты — заголовок с facts и карточка делят одну центральную ось слайда */
 .chat-l{display:grid;gap:14px;align-content:center}
-.chat .hbody{display:flex;flex-direction:column;justify-content:center}
+/* шире контента карточку не растягиваем — на широких экранах правая половина становилась пустой панелью */
+.chat .hbody{display:flex;flex-direction:column;justify-content:center;max-width:680px;margin-inline:auto}
 .chat h2{font-size:clamp(32px,4.5vw,64px)}
 .chat .bestcard{margin:0}
 /* крупный модификатор карточки — только для слайда «Общение», фоновые карточки его не видят */
@@ -193,7 +194,9 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .haxis{position:relative;height:22px}
 .haxis span{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mute)}
 .haxis i{width:1px;height:5px;background:var(--line)}
-.hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg)}
+/* min-height — строка зарезервирована всегда: при наведении появляется текст, и если высота пустая,
+   слайд с align-items:center дёргается вверх (график «прыгает» под курсором) */
+.hread{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--fg);min-height:1.5em}
 /* значение периода появляется с фейдом при наведении (перемонтируется по key) */
 @keyframes hfade{from{opacity:0}}
 .hfade{display:inline-block;animation:hfade .25s ease-out}
@@ -208,12 +211,26 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
 .plabel{margin:4px 0 0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 .hslide .pbig{font-size:clamp(30px,3.4vw,46px)} /* .hslide .big важнее, поэтому с тем же весом */
 .hchart.pch{margin-top:10px;height:84px}
+/* отсечки времён года под графиком: тик по центру зазора между столбцами на границе сезонов; зазор зеркалит .hchart */
+.pticks{display:flex;gap:3px;margin-top:4px}
+.pticks i{flex:1;height:6px;position:relative}
+.pticks i.b::after{content:'';position:absolute;top:0;right:-2px;width:1px;height:6px;background:var(--line)}
+@media (max-width:760px){.pticks{gap:1px}.pticks i.b::after{right:-1px}}
 /* на широком — текст и войс в две колонки, на узком — стопкой */
 .pblocks{display:grid;gap:18px 32px}
-@media (min-width:900px){.pblocks{grid-template-columns:1fr 1fr}}
+@media (min-width:900px){
+  /* колонки расплющиваем (display:contents) и раскладываем по строкам явно —
+     оба графика попадают в одну строку и стоят на одном уровне, несмотря на число+подпись у войса */
+  .pblocks{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto auto}
+  .pblocks>div{display:contents}
+  .pblocks .pt{grid-area:1/1}
+  .pblocks .pv{grid-area:1/2}
+  .pblocks .ph{grid-area:2/2}
+  .pblocks .hchart{grid-area:3}
+  .pblocks .pticks{grid-area:4}
+  .pblocks .hread{grid-area:5}
+}
 .psub{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
-/* неполный последний период: контур вместо заливки */
-.hcol i.part{background:transparent;outline:1px dashed var(--fg);outline-offset:-1px}
 /* слайд 6: оба графика одного цвета (белый), наведение — розовое на обоих */
 .pch .hcol:hover i{background:var(--accent)}
 blockquote{margin:12px 0;padding:10px 14px;border-left:2px solid var(--fg);text-align:left}
@@ -225,39 +242,46 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 /* min-height:0 — иначе flex-item не сжимается ниже intrinsic-height svg и граф лезет за секцию */
 .graphslide{grid-template-columns:minmax(0,4fr) minmax(0,8fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;align-items:stretch}
 .graphslide .hbody{display:flex;flex-direction:column;min-height:0;position:relative}
+.graph-l{display:flex;flex-direction:column;min-width:0} /* левая колонка: заголовок сверху, сообщение «не попал на карту» прижато к низу */
+.sdesc{margin:12px 0 0;font-size:12px;color:var(--mute)} /* второстепенная подсказка под заголовком слайда */
+.tails{margin-bottom:calc(12px + .2em)} /* у заголовков с буквами-хвостами (р) хвост съедает запас line-height .95 — добавляем ему же отступ, зазор описания как на заголовках без хвостов */
+.gmiss{margin:8px 0 0;font-size:12px;color:var(--mute)}
 /* svg absolute в gwrap — иначе его intrinsic-aspect height раздувает секцию (.sec min-height, не height) и граф не влезает в экран */
 .graphslide .gwrap{position:relative;flex:1;min-height:0}
 .graphslide .graph{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:760px){.graphslide{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%}}
-/* «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок (высоту и сдвиг считает EventsSec) */
+/* «События года»: пин-секция — каждое событие на весь экран (слева текст, справа слайд-шоу), вертикальный скролл гонит панели вбок (высоту и сдвиг считает EventsSec) */
 .ev-sec{scroll-snap-align:start} /* без snap-stop: секция выше вьюпорта — внутри можно остановиться */
 .ev-pin{position:sticky;top:0;display:flex;flex-direction:column;gap:clamp(10px,2vh,18px);padding:28px 0 12px;overflow:hidden}
 .ev-t{display:flex;align-items:baseline;gap:14px}
 .ev-t h2{font-size:clamp(28px,4.5vw,56px)}
 .ev-t span{font-size:12px;font-weight:700;color:var(--mute)}
-.ev-track{flex:1;min-height:0;display:flex;gap:clamp(16px,2.5vw,36px);align-items:stretch;will-change:transform}
-.ev-month{flex:none;width:min(320px,68vw);display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center} /* месяц по центру пина, а не прижат к верху */
-.ev-mh{margin:0;font-size:clamp(20px,2.6vw,32px);font-weight:800;letter-spacing:-.03em;border-bottom:1px solid var(--line);padding-bottom:6px}
-.ev-evs{display:flex;flex-direction:column;gap:8px;min-width:0} /* без flex:1 — иначе заползает на всю высоту месяца и justify-content месяца бессмыслен */
-.ev-ev{border:1px solid var(--line-soft);padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left}
-.ev-ev time{font-size:11px;font-weight:700;color:var(--accent)}
-.ev-ev b{font-size:15px;line-height:1.25}
-.ev-ev p{margin:2px 0 0;font-size:13px;color:var(--soft)}
-.ev-empty{border-style:dashed;color:var(--mute);text-align:center;padding:12px;flex:1;min-height:44px}
-.ev-prog{height:2px;background:var(--line-soft)}
-.ev-prog i{display:block;height:100%;width:0;background:var(--accent)}
-.ev-hint{margin:0;font-size:11px;color:var(--mute);text-align:center;letter-spacing:.08em;text-transform:uppercase}
+.ev-track{flex:1;min-height:0;display:flex;will-change:transform}
+.ev-panel{flex:none;width:100%;height:100%;display:flex;gap:clamp(20px,4vw,56px);min-width:0}
+.ev-left{width:clamp(240px,34%,440px);flex:none;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+.ev-left h3{margin:0;font-size:clamp(24px,3.4vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.ev-left p{margin:0;font-size:14px;line-height:1.45;color:var(--soft)}
+.ev-right{flex:1;min-width:0;position:relative}
+.ev-flakes{position:absolute;inset:0;overflow:hidden}
+.ev-flake{position:absolute;top:0;will-change:transform;animation:ev-snow var(--dur,44s) linear infinite} /* свой дрейф: путь задаётся переменными --t0/--t1 (скорость у снежинок разная, а цикл общий — фазы не расползаются) */
+@keyframes ev-snow{0%{transform:translate(0,var(--t0,100vh))}50%{transform:translate(var(--sw,0),calc((var(--t0,100vh) + var(--t1,-70vh))/2))}100%{transform:translate(0,var(--t1,-70vh))}}
+.ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
+.ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
+/* лайтбокс медиа событий: портал в body, фото в натуральном размере, но не больше 80% вьюпорта, фон затянут и размыт */
+.ev-lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,9,32,.82);backdrop-filter:blur(10px);cursor:zoom-out;animation:lb-in .22s ease}
+.ev-lb img{max-width:80vw;max-height:80vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line-soft);box-shadow:0 24px 80px rgba(0,0,0,.55);cursor:default;animation:lb-img .28s cubic-bezier(.2,.8,.25,1)} /* открытие: фон проявляется, фото выезжает из лёгкого увеличенного состояния */
+@keyframes lb-in{from{opacity:0}}
+@keyframes lb-img{from{opacity:0;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.ev-lb,.ev-lb img{animation:none}}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
+@media (max-width:760px){.ev-panel{flex-direction:column;gap:14px}.ev-left{width:100%;justify-content:flex-start;gap:6px}.ev-right{flex:1;min-height:0}}
+@media (prefers-reduced-motion:reduce){.ev-flake{animation:none;transform:translateY(var(--rest,0))}} /* как у фоновых снежинок — статичная рассыпка */
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-24}}
 .glabel{font:600 13px var(--ff);fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:3px} /* 13px в units при масштабе ~0.93 даёт ≥12px на экране */
 @media (max-width:760px){.glabel{font-size:32px;stroke-width:7px}} /* svg на 375px масштабируется ~0.38× — 32 units ≈ 12px на экране */
 .gnum{font:700 12px var(--ff);fill:var(--accent);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
-.mute-d>summary{cursor:pointer;margin:8px 0;font-size:12px;color:var(--mute);text-align:center}
-.mute-d{padding-right:14px} /* длинный список скроллит .f-body — зазор, чтобы числа не прилипали к скролл-бару */
-.mute-d .trow{font-size:12px;color:var(--mute)}
-.mute-d .trow img{width:24px;height:24px}
 .err{color:#FF7096}
 /* экраны входа/приветствия: каркас как у слайдов, контент по центру экрана, розовый блок как на слайде 1 */
 .gate{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto} /* тот же каркас, что у фрейма — планка на месте */

@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState,cloneElement} from 'react'
+import{createPortal}from'react-dom'
 import{forceSimulation,forceLink,forceManyBody,forceCollide,forceX,forceY}from'd3-force'
 const api=(u,o)=>fetch(u,{credentials:'include',...o}).then(r=>r.ok?r.json():null)
 // единый формат чисел на всём сайте: 14 140,5 (группировка + запятая в дроби через ru-RU)
@@ -49,7 +50,7 @@ const List=({items})=>items.map(([k,v])=><p key={k} className="row">{k}<span>{v}
 // «Сервер в цифрах»: активность по месяцам/неделям, текст и войс — раздельно (свой заголовок, своё число, свой график).
 // Селектор частотности один на оба; при переключении чарты перемонтируются (key) и столбцы «раскладываются» заново
 // grow-up-анимацией: месяцы — крупнее, недели — мельче. Наведение синхронизирует период на обоих графиках
-function PeriodChart({series,period,totals}){
+function PeriodChart({series,totals}){
   const[per,setPer]=useState('m')
   const[sel,setSel]=useState(null)
   const rows=series?.[per]||[]
@@ -58,38 +59,39 @@ function PeriodChart({series,period,totals}){
   const cur=sel!=null?rows[sel]:null
   // итог — из данных (не сумма округлённых столбцов), сумма столбцов — только фолбэк
   const H=totals?.h??rows.reduce((a,r)=>a+r.h,0)
-  // бакет «неполный», если period.to (последнее сообщение) попал внутрь него: конец месяца — 1-е число след. месяца, конец недели — пн+7д
-  const to=period?.to?new Date(period.to):null
-  const part=k=>{if(!to)return false
-    const end=per==='m'?new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7),1)):new Date(Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)+7))
-    return to<end}
+  // отсечка времён года: тик под столбцом там, где сезон месяца меняется (12–2 зима, 3–5 весна, 6–8 лето, 9–11 осень); у недель сезон — по месяцу начала
+  const seas=k=>{const mo=+k.slice(5,7);return mo===12||mo<=2?0:mo<=5?1:mo<=8?2:3}
+  const ticks=<div className="pticks">{rows.map((r,i)=><i key={r.k} className={i<rows.length-1&&seas(rows[i+1].k)!==seas(r.k)?'b':''}/>)}</div>
   // сброс выделения — при уходе с графика ЦЕЛИКОМ, а не с каждого столбика (иначе текст мелькает при ведении курсора вдоль)
   const chart=(val,mx)=>(<div className="hchart pch" key={per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
     {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
-      <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${val(r)/mx*100}%`,'--i':i}}/>
+      <i className={i===sel?'pk':''} style={{height:`${val(r)/mx*100}%`,'--i':i}}/>
     </div>)}
   </div>)
-  const partTag=cur&&part(cur.k)?' · неполный':''
   return <>
     <div className="pnav">
-      {[['m','месяцы'],['w','недели']].map(([k,t])=><button key={k} className={per===k?'on':''} onClick={()=>{setPer(k);setSel(null)}}>{t}</button>)}
+      {[['m','месяц'],['w','неделя']].map(([k,t])=><button key={k} className={per===k?'on':''} onClick={()=>{setPer(k);setSel(null)}}>{t}</button>)}
     </div>
     <div className="pblocks">
       <div>
-        <p className="plabel">текст</p>
+        <p className="plabel pt">текст</p>
         {chart(r=>r.n,mxN)}
-        <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}{partTag}</span>}</p>
+        {ticks}
+        <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}</span>}</p>
       </div>
       <div>
-        <p className="plabel">войс</p>
-        <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
-        <p className="psub">суммарных часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        <p className="plabel pv">войс</p>
+        <div className="ph">
+          <div className="big pbig"><BigNum n={H} fmt={fh}/></div>
+          <p className="psub">суммарных часов в войсе · ≈ {ru(Math.round(H/24))} суток</p>
+        </div>
         <div className="hchart pch pcv" key={'v'+per} onPointerLeave={e=>e.pointerType==='mouse'&&setSel(null)}>
           {rows.map((r,i)=><div className="hcol" key={r.k} onPointerEnter={e=>e.pointerType==='mouse'&&setSel(i)} onClick={()=>setSel(i)}>
-            <i className={(i===sel?'pk':'')+(part(r.k)?' part':'')} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
+            <i className={i===sel?'pk':''} style={{height:`${r.h/mxH*100}%`,'--i':i}}/>
           </div>)}
         </div>
-        <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе{partTag}</span>}</p>
+        {ticks}
+        <p className="hread">{cur&&<span key={'v'+cur.k} className="hfade">{cur.label} — {fh(cur.h)} в войсе</span>}</p>
       </div>
     </div>
   </>
@@ -133,12 +135,6 @@ function Gate({error,me,children}){
     <footer className="f-bot"><span/></footer>
   </div>
 }
-// молчуны — список в стиле «топ болтунов» (тrow/rk), по убыванию сообщений
-function MuteList({silent}){
-  return <details className="mute-d"><summary>Без связей · {silent.length}</summary>
-    {silent.map((n,i)=><p className="trow" key={n.id}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={n.avatar} title={n.name}/>{n.name}<span>{ru(n.n)}</span></p>)}
-  </details>
-}
 const ERR={not_member:'Только для участников сервера',state:'Не вышло войти — попробуй ещё раз',auth:'Не вышло войти — попробуй ещё раз'}
 
 // общий граф: SVG + d3-force. Расклад считается заранее (300 синхронных тиков), ноды статичны
@@ -149,7 +145,7 @@ export function Graph({g,me}){
   // радиус отрисовки (на мобиле крупнее) и зона нажатия ≥40px на экране
   const R=n=>small?Math.max(n.r*2,42):n.r
   const HR=n=>small?Math.max(R(n),54):Math.max(n.r,26)
-  const{nodes,links,vb,silent}=useMemo(()=>{
+  const{nodes,links,vb}=useMemo(()=>{
     const ids=new Set(g.graph.n.map(n=>n.id))
     // рисуем и считаем «участником» только рёбра с весом >1: у узла с одними weight-1 нет видимых связей — он молчун
     const vis=g.graph.e.filter(([a,b,w])=>ids.has(a)&&ids.has(b)&&w>1)
@@ -190,16 +186,14 @@ export function Graph({g,me}){
     const xs=ns.map(n=>n.x),ys=ns.map(n=>n.y)
     const x0=xs.length?Math.min(...xs)-(small?100:75):-180,x1=xs.length?Math.max(...xs)+(small?100:75):180
     const y0=ys.length?Math.min(...ys)-(small?85:60):-180,y1=ys.length?Math.max(...ys)+(small?150:75):180
-    return{nodes:ns,links:ls,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null,silent:g.graph.n.filter(n=>!used.has(n.id)).sort((a,b)=>b.n-a.n)}
+    return{nodes:ns,links:ls,vb:xs.length?{x0,y0,w:x1-x0,h:y1-y0}:null}
   },[g])
   const maxW=Math.max(...links.map(l=>l.w),1)
   const nbr=useMemo(()=>{if(!sel)return null
     const s=new Set([sel])
     for(const l of links){if(l.source.id===sel)s.add(l.target.id);if(l.target.id===sel)s.add(l.source.id)}
     return s},[sel,links])
-  if(!vb&&!silent.length)return null
-  // все ноды без связей — только молчуны
-  if(!vb)return <MuteList silent={silent}/>
+  if(!vb)return null
   const s=nodes.find(n=>n.id===sel)
   const top=s?links.filter(l=>l.source.id===sel||l.target.id===sel).sort((a,b)=>b.w-a.w).slice(0,3)
     .map(l=>({...((l.source.id===sel?l.target:l.source)),w:l.w})):[]
@@ -223,7 +217,6 @@ export function Graph({g,me}){
       </g>)}
     </svg></div>
     <p className="ginfo">{s&&<><UserChip user={s}/>&ensp;связи:&ensp;{top.length?top.map(o=><UserChip key={o.id} user={o} extra={o.w}/>):'нет'}</>}</p>
-    {silent.length>0&&<MuteList silent={silent}/>}
   </>
 }
 
@@ -260,18 +253,20 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
+// хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»;
+// детерминированный джиттер без Math.random, чтобы не мерцало при ререндерах
+const jit=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
+
 // фоновые снежинки: каждый скелетон «сообщения» из u.top дрейфует снизу вверх САМОСТОЯТЕЛЬНО — свой левый край, скорость, фаза и покачивание.
-// никаких колонок/строк; разброс — детерминированный джиттер от индексов (без Math.random, чтобы не мерцало при ререндерах)
+// никаких колонок/строк; разброс — детерминированный джиттер от индексов
 function BlurBg({top}){
   if(!top?.length)return null
   const copies = top.length > 10 ? 2 : 4 // снежинок на сообщение: плотность фона; когда сообщений много — кладём по 2, чтобы карточек не множились; на мобиле css прячет каждую вторую
-  // хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»
-  const h=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
   return <div className="blurbg">
     {top.map((t,i)=>{
       const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
       return Array.from({length:copies},(_,k)=>{
-        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>h(i,k,s))
+        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>jit(i,k,s))
         return <div className="bbg-flake" key={`${i}:${k}`} style={{left:`${a}%`, '--sw':`${(b2%90)-45}px`, '--dur':`${32+(c%26)}s`, '--rest':`${(e%70)-10}vh`, animationDelay:`-${d%40}s`}}>
           <MsgCard me={t.author} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
         </div>
@@ -281,21 +276,58 @@ function BlurBg({top}){
   </div>
 }
 
-const MONTHS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь']
-// «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок.
-// Высота секции = вьюпорт + горизонтальный оверфлоу трека (считаем сами), внутри — липкая пин-шапка
+// фотки события теми же снежинками, что и фон сайта, но на первом плане и без блюра.
+// фазы равноудалены по пути с джиттером ±10% слота; скорость у снежинок разная (длина пути --t0/--t1),
+// но цикл у всех один — фазы не расползаются и зазор не схлопывается;
+// по x разброс по всей ширине; размер случайный в -50%..+20% от базового, и если снежинка
+// перекрывается по x с соседней по фазе и выше зазора между ними — усаживается (см. цикл ниже);
+// край/покачивание/статичный режим — детерминированный джиттер jit
+function ImgFlakes({imgs,alt,onPick}){
+  if(!imgs?.length)return<div className="ev-none">фоток пока нет</div>
+  const M=imgs.length,DUR=44
+  const iw=window.innerWidth,ih=window.innerHeight
+  const base=Math.min(520,Math.max(300,0.4*iw)) // тот же clamp, что в CSS
+  const panelW=(iw>760?0.48:0.92)*iw // примерная ширина .ev-right — переводит оверлап по x в проценты панели
+  const slot=170/M/100*ih // зазор по y между соседними по фазе снежинками
+  const AS=0.62 // shortcut: пропорции фоток ~16:10, до загрузки height неизвестен
+  const f=imgs.map((src,i)=>{
+    const[a,b2]=[1,2].map(s=>jit(i,s,7))
+    return{src,b2,ph:(i+(b2%21-10)/100)/M,k:[0.9,1,1.1][b2%3],L:a%60,s:0.5+0.7*(a%100)/100}
+  })
+  // размер под оверлап: если у снежинки есть сосед по фазе (слот ±10% джиттера), с которым она пересекается по x, — режем её сверху так, чтобы наложение было не глубже ~40% высоты (глубже выглядит как «налезают»); свободным по x полный диапазон
+  for(let i=0;i<f.length;i++){
+    const W=base*f[i].s
+    if(f.some((o,j)=>j!==i&&Math.min(Math.abs(o.ph-f[i].ph),1-Math.abs(o.ph-f[i].ph))<=1.15/M&&Math.abs(o.L-f[i].L)<(W+base*o.s)/panelW*50))f[i].s=Math.max(0.5,Math.min(f[i].s,slot/(0.6*AS*base)))
+  }
+  return <div className="ev-flakes">
+    {f.map(({src,b2,ph,k,L,s})=>{
+      return <div className="ev-flake" key={src} style={{left:`${L}%`,'--s':s.toFixed(2),'--sw':`${(b2%60)-30}px`,'--t0':`${Math.round(100*k)}vh`,'--t1':`${Math.round(-70*k)}vh`,'--dur':`${DUR}s`,'--rest':`${90-ph*110}vh`,animationDelay:`-${(ph*DUR).toFixed(1)}s`}}>
+        <img src={src} alt={alt} onClick={()=>onPick?.(src)} />
+      </div>
+    })}
+  </div>
+}
+// «События года»: пин-секция — каждое событие на весь экран (слева текст, справа слайд-шоу),
+// вертикальный скролл гонит панели вбок. Высота секции = вьюпорт + оверфлоу трека (считаем сами).
 function EventsSec({events,scrollRef,num,total}){
-  const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null),progRef=useRef(null)
-  // раскидываем события по месяцам; год — самый частый среди событий, иначе год сайта
-  const{months,year}=useMemo(()=>{
+  const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null)
+  // лайтбокс: клик по снежинке — фото в оригинальном размере, но не больше 80% вьюпорта;
+  // рендерим порталом в body: у .ev-track will-change:transform, иней сайд-фиксы считались бы от трека
+  const[lb,setLb]=useState(null)
+  useEffect(()=>{
+    if(!lb)return
+    const h=e=>{if(e.key==='Escape')setLb(null)}
+    window.addEventListener('keydown',h)
+    return()=>window.removeEventListener('keydown',h)
+  },[lb])
+  // панель на каждое событие; год — самый частый среди событий, иначе год сайта
+  const{evs,year}=useMemo(()=>{
     const ys={}
     for(const e of events||[])if(e?.date)ys[e.date.slice(0,4)]=(ys[e.date.slice(0,4)]||0)+1
     const year=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(YEAR)
-    const months=Array.from({length:12},()=>[])
-    for(const e of events||[]){const m=+(e?.date?.slice(5,7)||0)-1
-      if(e?.date?.startsWith(year)&&m>=0&&m<12)months[m].push(e)}
-    for(const l of months)l.sort((a,b)=>a.date.localeCompare(b.date))
-    return{months,year}
+    // порядок событий — как в events.json (юзер расставляет сам), даты не сортируют и не обязательны; фильтр по году только для записей с датой
+    const evs=(events||[]).filter(e=>!e?.date||e.date.startsWith(year))
+    return{evs,year}
   },[events])
   useEffect(()=>{
     const el=scrollRef.current,sec=secRef.current
@@ -306,7 +338,7 @@ function EventsSec({events,scrollRef,num,total}){
       const sr=el.getBoundingClientRect(),r=sec.getBoundingClientRect(),span=r.height-el.clientHeight
       const p=span>0?Math.min(1,Math.max(0,(sr.top-r.top)/span)):0
       if(trackRef.current)trackRef.current.style.transform=`translateX(${(-ov()*p).toFixed(1)}px)`
-      if(progRef.current)progRef.current.style.width=`${(p*100).toFixed(1)}%`}
+    }
     const fit=()=>{const vh=el.clientHeight
       if(pinRef.current)pinRef.current.style.height=vh+'px'
       sec.style.height=(vh+ov())+'px'
@@ -318,26 +350,22 @@ function EventsSec({events,scrollRef,num,total}){
     el.addEventListener('scroll',onScroll,{passive:true})
     window.addEventListener('resize',onScroll)
     return()=>{ro.disconnect();el.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);cancelAnimationFrame(raf)}
-  },[months,scrollRef])
+  },[evs,scrollRef])
   return <section className="ev-sec" ref={secRef}>
     <div className="ev-pin" ref={pinRef}>
       <header className="ev-t"><h2>События года</h2><span>{year}</span></header>
       <div className="ev-track" ref={trackRef}>
-        {months.map((evs,m)=><div className="ev-month" key={m}>
-          <h3 className="ev-mh">{MONTHS[m]}</h3>
-          <div className="ev-evs">
-            {evs.length?evs.map((e,j)=><article className="ev-ev" key={j}>
-              <time dateTime={e.date}>{e.date.slice(8,10)}.{e.date.slice(5,7)}</time>
-              <b>{e.title}</b>
-              {e.text&&<p>{e.text}</p>}
-            </article>):<div className="ev-ev ev-empty">—</div>}
+        {evs.map(e=><article className="ev-panel" key={e.date+e.title}>
+          <div className="ev-left">
+            <h3>{e.title}</h3>
+            {e.text&&<p>{e.text}</p>}
           </div>
-        </div>)}
+          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title} onPick={setLb}/></div>
+        </article>)}
       </div>
-      <div className="ev-prog"><i ref={progRef}/></div>
-      <p className="ev-hint">скролл вниз — год едет вбок</p>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
     </div>
+    {lb&&createPortal(<div className="ev-lb" onClick={()=>setLb(null)}><img src={lb} alt="" onClick={e=>e.stopPropagation()} /></div>,document.body)}
   </section>
 }
 
@@ -376,28 +404,29 @@ function slides({me:u,global:g},go,ev,scrollRef){
     <div className="facts"><span>место <b>#{u.voice.rank}</b></span><span>сессий: <b>{u.voice.sessions}</b></span>{u.voice.top&&<span>любимый войс: <b>{u.voice.top}</b></span>}</div>
   </div></div>)
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
-  s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2>Сервер в<br/>цифрах</h2><p className="sdesc">Активность сервера за год.</p></div><div className="hbody">
     <div className="big"><BigNum n={g.n}/></div>
     <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
-    <PeriodChart series={g.series} period={g.period} totals={{h:g.voice.h}}/>
+    <PeriodChart series={g.series} totals={{h:g.voice.h}}/>
   </div></div>)
   s.push(<EventsSec key="ev" events={ev} scrollRef={scrollRef}/>)
-  s.push(<div className="hslide"><h2>Топ<br/>чаттеров</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Топ<br/>чаттеров</h2><p className="sdesc">Кто больше всех общался за год.</p></div><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
-  s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Когда оживает<br/>сервер</h2><p className="sdesc">Когда сервер самый активный?</p></div><div className="hbody">
     <HoursChart a={g.hours}/>
     <List items={g.ch}/>
   </div></div>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
-    s.push(<div className="hslide"><h2>Твои<br/>связи</h2><div className="hbody">
+    s.push(<div className="hslide"><div className="slide-l"><h2>Твои<br/>связи</h2><p className="sdesc">Твои три главные связи - люди, с которыми больше всего переписываешься.</p></div><div className="hbody">
       <Tri u={u} g={g}/>
     </div></div>)
-  if(g.graph)s.push(<div className="hslide graphslide"><h2>Карта связей</h2><div className="hbody">
-    <Graph g={g} me={u}/>
-  </div></div>)
-  s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
+  if(g.graph){const onMap=g.graph.e.some(([a,b,w])=>w>1&&(a===u?.id||b===u?.id))
+    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="sdesc">Каждая точка - участник сервера, линии - кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
+      <Graph g={g} me={u}/>
+    </div></div>)}
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">
     <List items={g.w}/>
   </div></div>)
   s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
@@ -443,11 +472,26 @@ export default function App(){
     return()=>io.disconnect()},[r])
   const goTo=n=>{const el=scrollRef.current;if(!el)return
     el.children[Math.max(0,Math.min(ns-1,n))]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
-  // стрелки клавиатуры листают слайды, как кнопки ←/→ (плюс вверх/вниз, PageUp/Down, Home/End)
+  // стрелки клавиатуры листают слайды, как кнопки ←/→ (плюс вверх/вниз, PageUp/Down, Home/End);
+  // внутри секции «События года» ←/→ сначала листают события (панорама на панель), на край секции — переходят в соседний слайд
   useEffect(()=>{if(!ns)return
+    const evStep=d=>{
+      const el=scrollRef.current,sec=el?.children[i]
+      if(!sec?.classList?.contains('ev-sec'))return false
+      const f=el.getBoundingClientRect(),r=sec.getBoundingClientRect()
+      const ov=sec.offsetHeight-el.clientHeight,n=sec.querySelectorAll('.ev-panel').length
+      if(ov<=0||n<2)return false
+      const step=ov/(n-1),off=f.top-r.top
+      if(off<-4||off>ov+4)return false
+      const idx=Math.max(0,Math.min(n-1,Math.round(off/step)))
+      const tgt=d>0?(idx<n-1?idx+1:null):(idx>0?idx-1:null)
+      if(tgt==null)return false
+      el.scrollTo({top:r.top-f.top+el.scrollTop+tgt*step,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+      return true}
     const kd=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return
+      if(document.querySelector('.ev-lb'))return // лайтбокс открыт — стрелки слайдам не принадлежат
       const d={ArrowLeft:-1,ArrowUp:-1,PageUp:-1,ArrowRight:1,ArrowDown:1,PageDown:1}[e.key]
-      if(d!=null){e.preventDefault();goTo(i+d)}
+      if(d!=null){e.preventDefault();if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&evStep(d))return;goTo(i+d)}
       else if(e.key==='Home'){e.preventDefault();goTo(0)}
       else if(e.key==='End'){e.preventDefault();goTo(ns-1)}}
     window.addEventListener('keydown',kd)

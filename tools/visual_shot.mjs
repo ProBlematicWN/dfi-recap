@@ -1,5 +1,5 @@
 // визуальная проверка: headless-скриншоты на 375px и 1440px — слайд 1 при top=0/1/8 плюс остальные слайды (top=8).
-// нужен поднятый стаб: node tools/visual_stub.mjs [ник]  → потом: node tools/visual_shot.mjs [ник]
+// нужен поднятый стаб: node tools/visual_stub.mjs [ник]  → потом: node tools/visual_shot.mjs [id]
 // скриншоты в /tmp/dfi-shots/, в консоль — число карточек и наличие горизонтального скролла
 import {chromium} from 'playwright-core'
 import fs from 'fs'
@@ -10,7 +10,7 @@ for (const [w, h] of [[375, 812], [1440, 900]]) {
   for (const c of ['0', '1', '8']) {
     await fetch(`http://127.0.0.1:3210/setcase/${c}`)
     const p = await b.newPage({viewport: {width: w, height: h}})
-    await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || 'fijiwj')}`)
+    await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || '425189732494999552')}`) // дефолт — id fijiwj
     await p.click('button:has-text("Получить рекап")')
     await p.waitForSelector('.frame')
     await p.waitForTimeout(2200)
