@@ -41,7 +41,7 @@ app.get('/auth/callback',async(req,res)=>{
 })
 const auth=(req,res,next)=>{const s=unpack(cookies(req).s);if(!s)return res.status(401).json({error:'unauth'});req.user=s;next()}
 app.get('/api/me',auth,(req,res)=>res.json(req.user))
-app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?DATA.users[q]||Object.values(DATA.users).find(u=>u.name&&u.name.toLowerCase()===String(q).toLowerCase())||null:DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
+app.get('/api/recap',auth,(req,res)=>{const q=req.query.as;const me=q?(/^\d+$/.test(q)&&DATA.users[q]||null):DATA.users[req.user.id]||null;if(me?.best)me.best.link=`https://discord.com/channels/${GUILD_ID}/${me.best.chid}/${me.best.mid}`;res.json({me,global:DATA.global})})
 // события года — отдельный файл (переживает пересборку рекапа), формат в AGENTS.md
 app.get('/api/events',auth,(req,res)=>res.json({events:(EVENTS.events||[]).map(withImgs)}))
 app.get('/media/:id',auth,(req,res)=>{const m=MEDIA[req.params.id];if(!m)return res.status(404).end();res.sendFile(path.resolve('media',m.file))})

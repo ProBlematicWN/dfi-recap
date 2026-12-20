@@ -8,13 +8,13 @@ const b = await chromium.launch({executablePath: '/usr/bin/chromium', headless: 
 for (const [w, h] of [[1440, 900], [375, 812]]) {
   // вход (с ошибкой — чтобы видеть её стиль)
   const p = await b.newPage({viewport: {width: w, height: h}})
-  await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || 'fijiwj')}&error=not_member`)
+  await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || '425189732494999552')}&error=not_member`) // дефолт — id fijiwj
   await p.waitForSelector('.gate-h')
   let ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   console.log(`login ${w}px: горизонт.скролл=${ov}`)
   await p.screenshot({path: `/tmp/dfi-shots/gate-login-${w}.png`})
   // приветствие
-  await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || 'fijiwj')}`)
+  await p.goto(`http://127.0.0.1:3210/?as=${encodeURIComponent(NAME || '425189732494999552')}`)
   await p.waitForSelector('.gate-h')
   await p.waitForTimeout(300)
   ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)

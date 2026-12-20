@@ -11,9 +11,9 @@ let CASE = null
 app.get('/api/me', (req, res) => res.json({id: Object.keys(D.users)[0], name: NAME || 'тест', avatar: '/media/av'}))
 app.get('/setcase/:c', (req, res) => { CASE = req.params.c; res.send('ok') })
 app.get('/api/recap', (req, res) => {
-  // как на проде: ?as= — id или имя (lower), иначе ник из argv
+  // как на проде: ?as= — только id; не найден или нет — берётся ник из argv
   const as = req.query.as
-  let u = as ? (D.users[as] || Object.values(D.users).find(x => x.name?.toLowerCase() === String(as).toLowerCase())) : null
+  let u = as && /^\d+$/.test(as) ? D.users[as] : null
   u = u || Object.values(D.users).find(x => !NAME || x.name === NAME) || Object.values(D.users).find(x => x.top?.length)
   const me = {...u}
   if (CASE === '0') me.top = []
