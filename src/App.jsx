@@ -368,29 +368,29 @@ function slides({me:u,global:g},go,ev,scrollRef){
     <div className="facts"><span>место <b>#{u.voice.rank}</b></span><span>сессий: <b>{u.voice.sessions}</b></span>{u.voice.top&&<span>любимый войс: <b>{u.voice.top}</b></span>}</div>
   </div></div>)
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
-  s.push(<div className="hslide"><h2>Сервер в<br/>цифрах</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2>Сервер в<br/>цифрах</h2><p className="sdesc">Активность сервера за год.</p></div><div className="hbody">
     <div className="big"><BigNum n={g.n}/></div>
     <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
     <PeriodChart series={g.series} totals={{h:g.voice.h}}/>
   </div></div>)
   s.push(<EventsSec key="ev" events={ev} scrollRef={scrollRef}/>)
-  s.push(<div className="hslide"><h2>Топ<br/>чаттеров</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2>Топ<br/>чаттеров</h2><p className="sdesc">Кто больше всех общался за год.</p></div><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
-  s.push(<div className="hslide"><h2>Когда оживает<br/>сервер</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2>Когда оживает<br/>сервер</h2><p className="sdesc">Когда сервер самый активный?</p></div><div className="hbody">
     <HoursChart a={g.hours}/>
     <List items={g.ch}/>
   </div></div>)
   if(g.graph&&u?.n&&g.graph.e.some(([a,b])=>a===u.id||b===u.id))
-    s.push(<div className="hslide"><h2>Твои<br/>связи</h2><div className="hbody">
+    s.push(<div className="hslide"><div className="slide-l"><h2>Твои<br/>связи</h2><p className="sdesc">Твои три главные связи - люди, с которыми больше всего переписываешься.</p></div><div className="hbody">
       <Tri u={u} g={g}/>
     </div></div>)
   if(g.graph){const onMap=g.graph.e.some(([a,b,w])=>w>1&&(a===u?.id||b===u?.id))
-    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="gdesc">Каждая точка — участник сервера, линии — кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
+    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="sdesc">Каждая точка - участник сервера, линии - кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
       <Graph g={g} me={u}/>
     </div></div>)}
-  s.push(<div className="hslide"><h2>Слова<br/>сервера</h2><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2>Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">
     <List items={g.w}/>
   </div></div>)
   s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
