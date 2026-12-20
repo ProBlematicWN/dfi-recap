@@ -252,18 +252,20 @@ function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
   </div>
 }
 
+// хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»;
+// детерминированный джиттер без Math.random, чтобы не мерцало при ререндерах
+const jit=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
+
 // фоновые снежинки: каждый скелетон «сообщения» из u.top дрейфует снизу вверх САМОСТОЯТЕЛЬНО — свой левый край, скорость, фаза и покачивание.
-// никаких колонок/строк; разброс — детерминированный джиттер от индексов (без Math.random, чтобы не мерцало при ререндерах)
+// никаких колонок/строк; разброс — детерминированный джиттер от индексов
 function BlurBg({top}){
   if(!top?.length)return null
   const copies = top.length > 10 ? 2 : 4 // снежинок на сообщение: плотность фона; когда сообщений много — кладём по 2, чтобы карточек не множились; на мобиле css прячет каждую вторую
-  // хэш-микс с солью на каждое свойство: старый (a*73+b*31)%100 давал у копий одного сообщения left с шагом 31 — глаз читал решётку, «не рандомно»
-  const h=(a,b,s)=>{let x=(Math.imul(a+1,73856093)^Math.imul(b+1,19349663)^Math.imul(s+1,83492791))>>>0;x=Math.imul(x^(x>>>15),2654435761)>>>0;return ((x^(x>>>13))>>>0)%100}
   return <div className="blurbg">
     {top.map((t,i)=>{
       const lines = t.len<=40?1:t.len<=120?2:t.len<=250?3:4
       return Array.from({length:copies},(_,k)=>{
-        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>h(i,k,s))
+        const [a,b2,c,d,e]=[1,2,3,4,5].map(s=>jit(i,k,s))
         return <div className="bbg-flake" key={`${i}:${k}`} style={{left:`${a}%`, '--sw':`${(b2%90)-45}px`, '--dur':`${32+(c%26)}s`, '--rest':`${(e%70)-10}vh`, animationDelay:`-${d%40}s`}}>
           <MsgCard me={t.author} text={t.text} rx={t.rx} reactions={t.reactions} att={t.att} cl={lines} color={i+k}/>
         </div>
@@ -273,18 +275,35 @@ function BlurBg({top}){
   </div>
 }
 
-// слайд-шоу фоток события: кроссфейд с лёгким наездом зума, автопрокрутка раз в 4 с
-function Slideshow({imgs,alt}){
-  const[i,setI]=useState(0)
-  useEffect(()=>{
-    if(imgs.length<2)return
-    const t=setInterval(()=>setI(x=>(x+1)%imgs.length),4000)
-    return()=>clearInterval(t)
-  },[imgs])
-  if(!imgs.length)return<div className="ev-none">фоток пока нет</div>
-  return <div className="ev-sl">
-    {imgs.map((src,j)=><img key={src} src={src} alt={alt} className={j===i?'on':''}/>)}
-    {imgs.length>1&&<div className="ev-dots">{imgs.map((_,j)=><i key={j} className={j===i?'on':''}/>)}</div>}
+// фотки события теми же снежинками, что и фон сайта, но на первом плане и без блюра.
+// фазы равноудалены по пути с джиттером ±10% слота; скорость у снежинок разная (длина пути --t0/--t1),
+// но цикл у всех один — фазы не расползаются и зазор не схлопывается;
+// по x разброс по всей ширине; размер случайный в -50%..+20% от базового, и если снежинка
+// перекрывается по x с соседней по фазе и выше зазора между ними — усаживается (см. цикл ниже);
+// край/покачивание/статичный режим — детерминированный джиттер jit
+function ImgFlakes({imgs,alt}){
+  if(!imgs?.length)return<div className="ev-none">фоток пока нет</div>
+  const M=imgs.length,DUR=44
+  const iw=window.innerWidth,ih=window.innerHeight
+  const base=Math.min(520,Math.max(300,0.4*iw)) // тот же clamp, что в CSS
+  const panelW=(iw>760?0.48:0.92)*iw // примерная ширина .ev-right — переводит оверлап по x в проценты панели
+  const slot=170/M/100*ih // зазор по y между соседними по фазе снежинками
+  const AS=0.62 // shortcut: пропорции фоток ~16:10, до загрузки height неизвестен
+  const f=imgs.map((src,i)=>{
+    const[a,b2]=[1,2].map(s=>jit(i,s,7))
+    return{src,b2,ph:(i+(b2%21-10)/100)/M,k:[0.9,1,1.1][b2%3],L:a%60,s:0.5+0.7*(a%100)/100}
+  })
+  // размер под оверлап: если у снежинки есть сосед по фазе (слот ±10% джиттера), с которым она пересекается по x, — режем её сверху так, чтобы наложение было не глубже ~40% высоты (глубже выглядит как «налезают»); свободным по x полный диапазон
+  for(let i=0;i<f.length;i++){
+    const W=base*f[i].s
+    if(f.some((o,j)=>j!==i&&Math.min(Math.abs(o.ph-f[i].ph),1-Math.abs(o.ph-f[i].ph))<=1.15/M&&Math.abs(o.L-f[i].L)<(W+base*o.s)/panelW*50))f[i].s=Math.max(0.5,Math.min(f[i].s,slot/(0.6*AS*base)))
+  }
+  return <div className="ev-flakes">
+    {f.map(({src,b2,ph,k,L,s})=>{
+      return <div className="ev-flake" key={src} style={{left:`${L}%`,'--s':s.toFixed(2),'--sw':`${(b2%60)-30}px`,'--t0':`${Math.round(100*k)}vh`,'--t1':`${Math.round(-70*k)}vh`,'--dur':`${DUR}s`,'--rest':`${90-ph*110}vh`,animationDelay:`-${(ph*DUR).toFixed(1)}s`}}>
+        <img src={src} alt={alt}/>
+      </div>
+    })}
   </div>
 }
 // «События года»: пин-секция — каждое событие на весь экран (слева текст, справа слайд-шоу),
@@ -296,7 +315,8 @@ function EventsSec({events,scrollRef,num,total}){
     const ys={}
     for(const e of events||[])if(e?.date)ys[e.date.slice(0,4)]=(ys[e.date.slice(0,4)]||0)+1
     const year=Object.entries(ys).sort((a,b)=>b[1]-a[1])[0]?.[0]||String(YEAR)
-    const evs=(events||[]).filter(e=>e?.date?.startsWith(year)).sort((a,b)=>a.date.localeCompare(b.date))
+    // порядок событий — как в events.json (юзер расставляет сам), даты не сортируют и не обязательны; фильтр по году только для записей с датой
+    const evs=(events||[]).filter(e=>!e?.date||e.date.startsWith(year))
     return{evs,year}
   },[events])
   useEffect(()=>{
@@ -327,11 +347,10 @@ function EventsSec({events,scrollRef,num,total}){
       <div className="ev-track" ref={trackRef}>
         {evs.map(e=><article className="ev-panel" key={e.date+e.title}>
           <div className="ev-left">
-            <time dateTime={e.date}>{e.date.slice(8,10)}.{e.date.slice(5,7)}</time>
             <h3>{e.title}</h3>
             {e.text&&<p>{e.text}</p>}
           </div>
-          <div className="ev-right"><Slideshow imgs={e.imgs||[]} alt={e.title}/></div>
+          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title}/></div>
         </article>)}
       </div>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
