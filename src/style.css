@@ -244,6 +244,7 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .graphslide .hbody{display:flex;flex-direction:column;min-height:0;position:relative}
 .graph-l{display:flex;flex-direction:column;min-width:0} /* левая колонка: заголовок сверху, сообщение «не попал на карту» прижато к низу */
 .sdesc{margin:12px 0 0;font-size:12px;color:var(--mute)} /* второстепенная подсказка под заголовком слайда */
+.tails{margin-bottom:calc(12px + .2em)} /* у заголовков с буквами-хвостами (р) хвост съедает запас line-height .95 — добавляем ему же отступ, зазор описания как на заголовках без хвостов */
 .gmiss{margin:8px 0 0;font-size:12px;color:var(--mute)}
 /* svg absolute в gwrap — иначе его intrinsic-aspect height раздувает секцию (.sec min-height, не height) и граф не влезает в экран */
 .graphslide .gwrap{position:relative;flex:1;min-height:0}
@@ -264,9 +265,6 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-ev b{font-size:15px;line-height:1.25}
 .ev-ev p{margin:2px 0 0;font-size:13px;color:var(--soft)}
 .ev-empty{border-style:dashed;color:var(--mute);text-align:center;padding:12px;flex:1;min-height:44px}
-.ev-prog{height:2px;background:var(--line-soft)}
-.ev-prog i{display:block;height:100%;width:0;background:var(--accent)}
-.ev-hint{margin:0;font-size:11px;color:var(--mute);text-align:center;letter-spacing:.08em;text-transform:uppercase}
 .ev-pin>.f-bot{flex:none} /* номер слайда в пин-шапке событий */
 .ginfo{min-height:44px;line-height:22px;margin:8px 0 0} /* min-height вместо height+overflow:hidden — иначе перенесённая строка чипов обрезалась */
 .elink{animation:flow 1s linear infinite}

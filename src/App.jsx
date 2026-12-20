@@ -277,7 +277,7 @@ const MONTHS=['январь','февраль','март','апрель','май'
 // «События года»: пин-секция — вертикальный скролл гонит таймлайн янв→дек вбок.
 // Высота секции = вьюпорт + горизонтальный оверфлоу трека (считаем сами), внутри — липкая пин-шапка
 function EventsSec({events,scrollRef,num,total}){
-  const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null),progRef=useRef(null)
+  const secRef=useRef(null),pinRef=useRef(null),trackRef=useRef(null)
   // раскидываем события по месяцам; год — самый частый среди событий, иначе год сайта
   const{months,year}=useMemo(()=>{
     const ys={}
@@ -298,7 +298,7 @@ function EventsSec({events,scrollRef,num,total}){
       const sr=el.getBoundingClientRect(),r=sec.getBoundingClientRect(),span=r.height-el.clientHeight
       const p=span>0?Math.min(1,Math.max(0,(sr.top-r.top)/span)):0
       if(trackRef.current)trackRef.current.style.transform=`translateX(${(-ov()*p).toFixed(1)}px)`
-      if(progRef.current)progRef.current.style.width=`${(p*100).toFixed(1)}%`}
+    }
     const fit=()=>{const vh=el.clientHeight
       if(pinRef.current)pinRef.current.style.height=vh+'px'
       sec.style.height=(vh+ov())+'px'
@@ -326,8 +326,6 @@ function EventsSec({events,scrollRef,num,total}){
           </div>
         </div>)}
       </div>
-      <div className="ev-prog"><i ref={progRef}/></div>
-      <p className="ev-hint">скролл вниз — год едет вбок</p>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>
     </div>
   </section>
@@ -374,11 +372,11 @@ function slides({me:u,global:g},go,ev,scrollRef){
     <PeriodChart series={g.series} totals={{h:g.voice.h}}/>
   </div></div>)
   s.push(<EventsSec key="ev" events={ev} scrollRef={scrollRef}/>)
-  s.push(<div className="hslide"><div className="slide-l"><h2>Топ<br/>чаттеров</h2><p className="sdesc">Кто больше всех общался за год.</p></div><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Топ<br/>чаттеров</h2><p className="sdesc">Кто больше всех общался за год.</p></div><div className="hbody">
     {g.top.map((t,i)=><p className="trow" key={i}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{ru(t.n)}</span></p>)}
     {g.voice.top.length>0&&<><p className="lbl">В войсе</p>{g.voice.top.map((t,i)=><p className="trow" key={t.name}><b className="rk">{String(i+1).padStart(2,'0')}</b><Av src={t.avatar} title={t.name}/>{t.name}<span>{fh(t.h)}</span></p>)}</>}
   </div></div>)
-  s.push(<div className="hslide"><div className="slide-l"><h2>Когда оживает<br/>сервер</h2><p className="sdesc">Когда сервер самый активный?</p></div><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Когда оживает<br/>сервер</h2><p className="sdesc">Когда сервер самый активный?</p></div><div className="hbody">
     <HoursChart a={g.hours}/>
     <List items={g.ch}/>
   </div></div>)
@@ -390,7 +388,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
     s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="sdesc">Каждая точка - участник сервера, линии - кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
       <Graph g={g} me={u}/>
     </div></div>)}
-  s.push(<div className="hslide"><div className="slide-l"><h2>Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">
+  s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">
     <List items={g.w}/>
   </div></div>)
   s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
