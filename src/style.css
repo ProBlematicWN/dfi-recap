@@ -13,11 +13,21 @@ main{height:100dvh;padding:20px clamp(24px,4vw,64px) 0;display:flex;flex-directi
 h1,h2{margin:0;font-weight:800;letter-spacing:-.03em;line-height:.95}
 h2{font-size:clamp(28px,6vw,64px)}
 /* финальный слайд «Спасибо»: контент по центру высоты, три big-числа-колонки, на мобиле — столбиком */
-.hslide.thanks{grid-template-columns:1fr;align-content:center;gap:clamp(16px,4vh,40px);min-height:100%} /* тянем на всю высоту f-body — контент центрируется, планка не дёргается */
+.hslide.thanks{grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:clamp(16px,4vw,48px);min-height:100%} /* тянем на всю высоту f-body — контент центрируется, планка не дёргается */
+.thanks-l{display:grid;gap:clamp(16px,4vh,40px);align-content:center;min-width:0}
+/* карточка-сводка справа: канвас + кнопки под ним, слева по левому краю карточки */
+.sumcard{display:grid;gap:12px;justify-items:start;align-content:center}
+.sumcv{width:560px;max-width:100%;height:auto;display:block}
+.sumbtns{display:flex;gap:10px}
+@media (min-width:1001px){
+  .hslide.thanks{grid-template-columns:minmax(0,1fr) 38%;padding-right:13%} /* карточка в правой зоне слайда, не впритык к краю */
+  .sumcv{width:100%}
+}
+@media (max-width:1000px){.hslide.thanks{grid-template-columns:1fr}}
 .thanks-h{font-size:min(12.5vw,clamp(40px,7.5vw,104px))}
 .thanks-nums{display:grid;grid-template-columns:repeat(3,auto);gap:clamp(16px,4vw,48px);justify-content:start;max-width:100%}
 .thanks-nums>div{display:grid;gap:4px}
-.thanks-nums b{font-size:clamp(32px,5.5vw,84px); /* меньше — иначе широкие числа (12 534,5) вылетают за блок */font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
+.thanks-nums b{font-size:clamp(32px,4vw,72px); /* юже — иначе на десктопе числа наезжают на карточку-сводку справа */font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--accent)}
 .thanks-nums small{color:var(--mute);font-size:13px}
 .thanks-out{justify-self:start}
 @media (max-width:760px){.thanks-nums{grid-template-columns:1fr;gap:22px}}
@@ -77,7 +87,7 @@ p{margin:6px 0}
 .bbg-av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--soft);object-fit:cover}
 .bbg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .bbg-nm{font-size:13px;font-weight:600;color:#f2f3f5;overflow:hidden;white-space:nowrap}
-.bbg-text{font-size:13px;line-height:1.4;color:#dbdee1;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2)}
+.bbg-text{font-size:13px;line-height:1.4;color:#dbdee1;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2);overflow:hidden} /* Chrome 155: line-clamp режет высоту, но переполнение не клипает — overflow:hidden обязателен, иначе хвост рисуется поверх реакций */
 .bbg-atts{display:flex;gap:8px;flex-wrap:wrap}
 .bbg-atts a{flex:0 1 auto;min-width:0}
 /* как в дискорде: вся картинка целиком, пропорции свои, ограничение по высоте */

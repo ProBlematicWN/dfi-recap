@@ -371,6 +371,68 @@ function EventsSec({events,scrollRef,num,total}){
   </section>
 }
 
+// карточка-сводка на финальном слайде: рисуем канвасом — тот же канвас показываем на слайде, копируем в буфер и скачиваем
+function drawSummary(cv,u,av){
+  const W=560,H=380,S=3,P=28 // S=3 — карточка на больших экранах шире 560, чтобы не мыльлась
+  cv.width=W*S;cv.height=H*S
+  const x=cv.getContext('2d');x.scale(S,S)
+  const F=(w,s)=>`${w} ${s}px "Inter Tight",system-ui,sans-serif`
+  const fit=(s,max)=>{if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+'…').width>max)s=s.slice(0,-1);return s+'…'}
+  x.fillStyle='#181F54';x.beginPath();x.roundRect(.5,.5,W-1,H-1,10);x.fill()
+  x.strokeStyle='rgba(250,249,246,.14)';x.stroke()
+  // шапка: аватар, имя, место по активности
+  if(av){x.save();x.beginPath();x.arc(P+28,P+28,28,0,7);x.clip();x.drawImage(av,P,P,56,56);x.restore()}
+  else{x.fillStyle='#C9D0F2';x.beginPath();x.arc(P+28,P+28,28,0,7);x.fill()}
+  x.textBaseline='alphabetic'
+  x.fillStyle='#FAF9F6';x.font=F(700,20)
+  x.fillText(fit(u.name,W-170),P+72,P+36)
+  x.fillStyle='#8E94C4';x.font=F(600,13)
+  x.fillText(`#${u.rank} по активности`,P+72,P+58)
+  // большое число
+  x.fillStyle='#EA1E63';x.font=F(800,54)
+  x.fillText(ru(u.n),P,168)
+  x.fillStyle='#8E94C4';x.font=F(600,13)
+  x.fillText('сообщений за год',P,190)
+  // факты в две колонки
+  const cw=(W-2*P-24)/2
+  const facts=[['вложений',ru(u.att)],['реакций получено',ru(u.rx_in)],['упоминаний',ru(u.ment)],['реакций поставлено',ru(u.rx_out)],['ответов тебе',ru(u.repl_in)],['в войсе',u.voice?`${fh(u.voice.h)} · #${u.voice.rank}`:'—']]
+  facts.forEach(([k,v],i)=>{const cx=P+(i%2)*(cw+24),cy=236+((i/2)|0)*30
+    x.fillStyle='#8E94C4';x.font=F(500,13);const kw=x.measureText(k).width;x.fillText(k,cx,cy)
+    x.fillStyle='#FAF9F6';x.font=F(700,13);const vw=x.measureText(v).width
+    // пунктир-лидер от подписи до значения (как в оглавлении)
+    if(cx+kw+10<cx+cw-vw-10){x.save();x.strokeStyle='rgba(250,249,246,.25)';x.lineWidth=1;x.setLineDash([1.5,4])
+      x.beginPath();x.moveTo(cx+kw+10,cy);x.lineTo(cx+cw-vw-10,cy);x.stroke();x.restore()}
+    x.textAlign='right';x.fillText(v,cx+cw,cy);x.textAlign='left'})
+  // топ-канал и топ-слово
+  x.font=F(500,12);x.fillStyle='#8E94C4'
+  const ch=u.ch?.[0],w=u.w?.[0]
+  x.fillText(fit(`топ-канал: #${ch?.[0]??'—'}${ch?' · '+ru(ch[1]):''}`,cw),P,332)
+  x.textAlign='right';x.fillText(fit(`топ-слово: ${w?`"${w[0]}" · ${ru(w[1])}`:'—'}`,cw),W-P,332);x.textAlign='left'
+  // подвал
+  x.font=F(600,11);x.fillText(`Рекап ${YEAR} · ${SITE_TITLE}`,P,H-22)
+}
+function SummaryCard({u}){
+  const ref=useRef(null),[av,setAv]=useState(null),[ok,setOk]=useState(false)
+  useEffect(()=>{setAv(null)
+    if(!u.avatar)return
+    const im=new Image();im.onload=()=>setAv(im);im.src=u.avatar
+    return()=>{im.onload=null}},[u])
+  // шрифт мог ещё не доехать — перерисовываем, когда готов
+  useEffect(()=>{const draw=()=>ref.current&&drawSummary(ref.current,u,av)
+    draw();document.fonts?.ready.then(draw)},[u,av])
+  const blob=()=>new Promise(r=>ref.current.toBlob(r,'image/png'))
+  const copy=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':await blob()})]);setOk(true);setTimeout(()=>setOk(false),1500)}catch{}}
+  const dl=async()=>{const b=await blob(),a=document.createElement('a')
+    a.href=URL.createObjectURL(b);a.download=`рекап-${YEAR}-${u.name}.png`;a.click();URL.revokeObjectURL(a.href)}
+  return <div className="sumcard">
+    <canvas ref={ref} className="sumcv" role="img" aria-label="сводка по тебе за год"/>
+    <div className="sumbtns">
+      <button onClick={copy}>{ok?'Скопировано ✓':'Копировать'}</button>
+      <button onClick={dl}>Скачать</button>
+    </div>
+  </div>
+}
+
 function slides({me:u,global:g},go,ev,scrollRef){
   go=go||{out:()=>{}}
   const s=[]
@@ -431,13 +493,17 @@ function slides({me:u,global:g},go,ev,scrollRef){
   s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">
     <List items={g.w}/>
   </div></div>)
-  s.push(<div className="hslide thanks"><h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
-    <div className="thanks-nums">
-      <div><b><BigNum n={g.n}/></b><small>сообщений</small></div>
-      <div><b><BigNum n={g.members}/></b><small>человек</small></div>
-      <div><b><BigNum n={g.voice.h} dec={1}/></b><small>часов в войсах</small></div>
+  s.push(<div className="hslide thanks">
+    <div className="thanks-l">
+      <h2 className="thanks-h">Спасибо,<br/>что ты здесь</h2>
+      <div className="thanks-nums">
+        <div><b><BigNum n={g.n}/></b><small>сообщений</small></div>
+        <div><b><BigNum n={g.members}/></b><small>человек</small></div>
+        <div><b><BigNum n={g.voice.h} dec={1}/></b><small>часов в войсах</small></div>
+      </div>
+      <button className="link thanks-out" onClick={go.out}>Выйти</button>
     </div>
-    <button className="link thanks-out" onClick={go.out}>Выйти</button>
+    {u?.n&&<SummaryCard u={u}/>}
   </div>)
   return s
 }
