@@ -74,7 +74,6 @@ function PeriodChart({series,totals}){
     </div>
     <div className="pblocks">
       <div>
-        <p className="plabel pt">текст</p>
         {chart(r=>r.n,mxN)}
         {ticks}
         <p className="hread">{cur&&<span key={cur.k} className="hfade">{cur.label} — {ru(cur.n)} {msgWord(cur.n)}</span>}</p>
@@ -288,7 +287,7 @@ function ImgFlakes({imgs,alt,onPick,static:st}){
   if(st)return<div className="ev-static">{imgs.map(src=><img key={src} src={src} alt={alt} onClick={()=>onPick?.(src)}/>)}</div>
   const M=imgs.length,DUR=44
   const iw=window.innerWidth,ih=window.innerHeight
-  const base=Math.min(520,Math.max(300,0.4*iw)) // тот же clamp, что в CSS
+  const base=Math.min(390,Math.max(225,0.3*iw)) // тот же clamp, что в CSS (-25% к размеру снежинок)
   const panelW=(iw>760?0.48:0.92)*iw // примерная ширина .ev-right — переводит оверлап по x в проценты панели
   const slot=170/M/100*ih // зазор по y между соседними по фазе снежинками
   const AS=0.62 // shortcut: пропорции фоток ~16:10, до загрузки height неизвестен
@@ -469,6 +468,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
   </div></div>)
   if(!s.length)s.push(<div className="hslide"><h2>Тебя нет в<br/>статистике</h2><div className="hbody"><p>За этот период от тебя нет данных. Посмотрим на сервер.</p></div></div>)
   s.push(<div className="hslide"><div className="slide-l"><h2>Сервер в<br/>цифрах</h2><p className="sdesc">Активность сервера за год.</p></div><div className="hbody">
+    <p className="plabel pt">текст</p>
     <div className="big"><BigNum n={g.n}/></div>
     <div className="facts"><span>от <b>{g.members}</b> человек · реакций: <b>{ru(g.rx)}</b></span></div>
     <PeriodChart series={g.series} totals={{h:g.voice.h}}/>

@@ -106,7 +106,7 @@ tl = V.get('timeline', {})
 MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек']
 # h — войс-часы в периоде; месяцы сортируются по календарю, недели — дате понедельника
 ser = lambda gm, tlm, lbl: [dict(k=k, label=lbl(k), n=gm.get(k, 0), h=round(tlm.get(k, 0)/3600, 1)) for k in sorted(set(gm) | set(tlm))]
-series = {'m': ser(G_m, tl.get('m', {}), lambda k: f'{MON[int(k[5:7])-1]} {k[2:4]}'), 'w': ser(G_wk, tl.get('w', {}), lambda k: f'{k[8:10]}.{k[5:7]}')}
+series = {'m': ser(G_m, tl.get('m', {}), lambda k: f'{MON[int(k[5:7])-1]} {k[2:4]}'), 'w': ser(G_wk, tl.get('w', {}), lambda k: MON[int(k[5:7])-1])}
 g = dict(n=sum(u['n'] for _, u in act), members=len(act), rx=G_rx, hours=G_h, graph=g_graph, ch=top(G_ch, 5), w=top(G_w, 8), series=series, period={'from': G_first, 'to': G_last},
          top=[dict(id=k, name=u['name'], avatar=u['avatar'], n=u['n']) for k, u in act[:5]],
          voice=dict(h=round(sum(x['seconds'] for x in vu.values())/3600, 1), peak=V['peak_concurrent']['count'],

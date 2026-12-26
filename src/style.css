@@ -233,7 +233,6 @@ p img{width:24px;height:24px;border-radius:50%;vertical-align:middle}
      оба графика попадают в одну строку и стоят на одном уровне, несмотря на число+подпись у войса */
   .pblocks{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto auto}
   .pblocks>div{display:contents}
-  .pblocks .pt{grid-area:1/1}
   .pblocks .pv{grid-area:1/2}
   .pblocks .ph{grid-area:2/2}
   .pblocks .hchart{grid-area:3}
@@ -275,7 +274,7 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 .ev-flakes{position:absolute;inset:0;overflow:hidden}
 .ev-flake{position:absolute;top:0;will-change:transform;animation:ev-snow var(--dur,44s) linear infinite} /* свой дрейф: путь задаётся переменными --t0/--t1 (скорость у снежинок разная, а цикл общий — фазы не расползаются) */
 @keyframes ev-snow{0%{transform:translate(0,var(--t0,100vh))}50%{transform:translate(var(--sw,0),calc((var(--t0,100vh) + var(--t1,-70vh))/2))}100%{transform:translate(0,var(--t1,-70vh))}}
-.ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
+.ev-flake img{width:calc(clamp(225px,30vw,390px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
 .ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
 /* статичный режим фоток события (static:true): ровно по центру, без дрейфа; box садится по пропорциям за счёт width/height:auto + max-* */
 .ev-static{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px;overflow:hidden}
