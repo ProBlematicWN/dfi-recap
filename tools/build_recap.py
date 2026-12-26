@@ -59,7 +59,7 @@ for m in msgs:
     if pop or txt.strip() or m['attachments']: u['cand'].append((pop, rxr, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
     if pop and (not u['best'] or pop > u['best']['rx']):
         r0 = max(rxr, key=lambda r: r['count']) # реакция с наибольшим числом людей — покажем на карточке best
-        u['best'] = {'rx': pop, 'emoji': r0['emoji'], 'emojiImg': r0['emojiImg'], 'reactions': sorted(rxr, key=lambda r: -r['count']), 'ts': m['timestamp'], 'text': m['content'][:200], 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
+        u['best'] = {'rx': pop, 'emoji': r0['emoji'], 'emojiImg': r0['emojiImg'], 'reactions': sorted(rxr, key=lambda r: -r['count']), 'ts': m['timestamp'], 'text': m['content'][:500] + ('...' if len(m['content']) > 500 else ''), 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
                     'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
 # общий пул сообщений всех авторов — чужие снежинки в фоне каждого юзера; по месяцам, чтобы семплинг был дёшевым
 pool_m = C.defaultdict(list)
