@@ -282,8 +282,10 @@ function BlurBg({top}){
 // по x разброс по всей ширине; размер случайный в -50%..+20% от базового, и если снежинка
 // перекрывается по x с соседней по фазе и выше зазора между ними — усаживается (см. цикл ниже);
 // край/покачивание/статичный режим — детерминированный джиттер jit
-function ImgFlakes({imgs,alt,onPick}){
+function ImgFlakes({imgs,alt,onPick,static:st}){
   if(!imgs?.length)return<div className="ev-none">фоток пока нет</div>
+  // статичный режим (событие с static:true в events.json) — фотки стоят ровно, без дрейфа снежинок
+  if(st)return<div className="ev-static">{imgs.map(src=><img key={src} src={src} alt={alt} onClick={()=>onPick?.(src)}/>)}</div>
   const M=imgs.length,DUR=44
   const iw=window.innerWidth,ih=window.innerHeight
   const base=Math.min(520,Math.max(300,0.4*iw)) // тот же clamp, что в CSS
@@ -360,7 +362,7 @@ function EventsSec({events,scrollRef,num,total}){
             <h3>{e.title}</h3>
             {e.text&&<p>{e.text}</p>}
           </div>
-          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title} onPick={setLb}/></div>
+          <div className="ev-right"><ImgFlakes imgs={e.imgs||[]} alt={e.title} onPick={setLb} static={e.static}/></div>
         </article>)}
       </div>
       <footer className="f-bot"><span className="f-num">{hh(num)} / {hh(total)}</span></footer>

@@ -1,11 +1,10 @@
 {
   "events": [
-    {"date": "2026-01-14", "title": "TFG-сервер", "img": "tfg-server"},
-    {"date": "2026-01-28", "title": "PZ-сервер", "img": "pz-server"},
-    {"date": "2026-03-01", "title": "Арка osu!", "text": "март-май", "img": "osu-arc"},
-    {"date": "2026-06-01", "title": "Арка DELTARUNE", "text": "июнь-август", "img": "deltarune-arc"},
-    {"date": "2026-08-29", "title": "Кружка Ноэль (инцидент)", "img": "noel-mug"},
-    {"date": "2026-10-24", "title": "Wordle стрик", "img": "wordle-streak"},
-    {"date": "2026-10-28", "title": "Пипотам", "img": "pipotam"}
+    {"date": "2026-01-14", "title": "TFG-сервер","text": "Все радиоактивные Никиты были изолированы в саркофаге" ,"img": "tfg-server"},
+    {"date": "2026-01-28", "title": "PZ-сервер",  "text": "Тюрьма в Роузвуде оказалась не таким уж и плохим местом для спавна", "img": "pz-server"},
+    {"date": "2026-03-01", "title": "Арка osu!", "text": "ахаххахахаха осу в 2026 ахахаха люди играют в осу в 2026", "img": "osu-arc"},
+    {"date": "2026-06-01", "title": "Арка DELTARUNE", "text": "Ни одна олениха не была подвергнута оцифровке в энграмму", "img": "deltarune-arc"},
+    {"date": "2026-08-29", "title": "Кружка Ноэль (инцидент)", "text": "Были жертвы","img": "noel-mug","static":true},
+    {"date": "2026-10-24", "title": "Wordle стрик", "text": "Ещё не закончился", "img": "wordle-streak"}
   ]
 }

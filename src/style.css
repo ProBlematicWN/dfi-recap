@@ -267,6 +267,9 @@ small{display:block;color:var(--mute);overflow-wrap:anywhere}
 @keyframes ev-snow{0%{transform:translate(0,var(--t0,100vh))}50%{transform:translate(var(--sw,0),calc((var(--t0,100vh) + var(--t1,-70vh))/2))}100%{transform:translate(0,var(--t1,-70vh))}}
 .ev-flake img{width:calc(clamp(300px,40vw,520px)*var(--s,1));height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in} /* --s — случайный размер снежинки (-50%..+20%), считается в ImgFlakes с учётом оверлапов */
 .ev-none{position:absolute;inset:0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
+/* статичный режим фоток события (static:true): ровно по центру, без дрейфа; box садится по пропорциям за счёт width/height:auto + max-* */
+.ev-static{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:16px;overflow:hidden}
+.ev-static img{max-width:46%;max-height:82%;width:auto;height:auto;display:block;border-radius:10px;border:1px solid var(--line-soft);cursor:zoom-in}
 /* лайтбокс медиа событий: портал в body, фото в натуральном размере, но не больше 80% вьюпорта, фон затянут и размыт */
 .ev-lb{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,9,32,.82);backdrop-filter:blur(10px);cursor:zoom-out;animation:lb-in .22s ease}
 .ev-lb img{max-width:80vw;max-height:80vh;width:auto;height:auto;border-radius:10px;border:1px solid var(--line-soft);box-shadow:0 24px 80px rgba(0,0,0,.55);cursor:default;animation:lb-img .28s cubic-bezier(.2,.8,.25,1)} /* открытие: фон проявляется, фото выезжает из лёгкого увеличенного состояния */
