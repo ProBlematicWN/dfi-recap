@@ -24,7 +24,7 @@ def need():
     out = {}
     for f in glob.glob(str(ROOT / 'exports' / '*.json')):
         for m in json.load(open(f)).get('messages', []):
-            for a in m.get('attachments', []):
+            for a in [*m.get('attachments', []), *(m.get('forwardedMessage') or {}).get('attachments', [])]: # у форвардов URL живут в forwardedMessage
                 if a['id'] in ids:
                     out[a['id']] = (a['url'], a.get('fileName', ''), a.get('fileSizeBytes'))
     return out

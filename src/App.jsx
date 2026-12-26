@@ -240,11 +240,12 @@ export function Tri({u,g}){
 }
 
 // одна карточка сообщения (та же, что на фоне 1-го слайда) — используется и там, и на 4-м слайде для best
-function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg}){
+function MsgCard({me,text,rx,att,cl,color,reactions,emoji,emojiImg,ts,ch,lg,fwd}){
   return <div className={lg?'bbg-msg bbg-msg--lg':'bbg-msg'}>
     <Av src={me.avatar} n={40}/>
     <div className="bbg-body">
       <div className="bbg-head"><b className="bbg-nm">{me.name}</b>{ts&&<span className="bbg-ts">{ts&&new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'long'})}</span>}{ch&&<span className="bbg-ch">{ch}</span>}</div>
+      {fwd?<div className="bbg-fwd">↱ переслано</div>:null}
       <div className="bbg-text" style={{'--cl':cl}}>{text}</div>
       {att?.length ? <div className="bbg-atts">{att.slice(0,2).map((a,j)=><a key={j} href={`/media/${a.id}`} target="_blank" rel="noreferrer"><img src={`/media/${a.id}`} alt={a.name} onError={e=>e.currentTarget.style.display='none'}/></a>)}</div> : null}
       {(reactions?.length||emoji)?<span className="bbg-rx">{(reactions?.length?reactions:[{emoji,emojiImg,count:1}]).map((r,j)=><span className="bbg-rxi" key={j}>{r.emojiImg?<img className="bbg-rximg" src={r.emojiImg} alt={r.emoji} title={r.emoji} loading="lazy"/>:r.emoji||<i/>}{r.count}</span>)}</span>:<i className="bbg-rxdot" style={{background:['#f0b232','#5865f2','#3ba55d','#eb459e'][color%4]}}/>}
@@ -459,7 +460,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
     s.push(<div className="hslide chat"><div className="chat-l"><h2>Общение</h2>
       <div className="facts"><span>{u.rp[0]?<>чаще всего отвечаешь: {u.rp_u?.name?<UserChip user={u.rp_u} extra={u.rp[0][1]}/>:<b>{u.rp[0][0]} · {u.rp[0][1]}</b>}</>:<>ни на кого не отвечал</>}</span><span>ответов тебе: <b>{u.repl_in}</b></span><span>реакций получено: <b>{u.rx_in}</b> · поставлено: <b>{u.rx_out}</b></span></div>
       </div><div className="hbody">
-      {u.best&&<div className="bestcard"><p className="besttitle">Самое популярное сообщение</p><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch} lg/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></div>}
+      {u.best&&<div className="bestcard"><p className="besttitle">Самое популярное сообщение</p><div className="bestrow"><MsgCard me={u} text={u.best.text||'вложение'} rx={u.best.rx} reactions={u.best.reactions} att={u.best.attachments} cl={8} color={0} ts={u.best.ts} ch={u.best.ch} lg fwd={u.best.fwd}/>{u.best.link&&<a className="btn bestbtn" href={u.best.link} target="_blank" rel="noreferrer">Посмотреть</a>}</div></div>}
     </div></div>)
   }
   if(u?.voice)s.push(<div className="hslide"><h2 className="hours-h">Твоя<br/>активность<br/>в войсах</h2><div className="hbody">
@@ -487,7 +488,7 @@ function slides({me:u,global:g},go,ev,scrollRef){
       <Tri u={u} g={g}/>
     </div></div>)
   if(g.graph){const onMap=g.graph.e.some(([a,b,w])=>w>1&&(a===u?.id||b===u?.id))
-    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="sdesc">Каждая точка - участник сервера, линии - кто с кем общался. Наведи или нажми на аватар, чтобы увидеть его связи.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
+    s.push(<div className="hslide graphslide"><div className="graph-l"><h2>Карта связей</h2><p className="sdesc">Каждая точка - участник сервера, линии - кто с кем общался.</p>{!onMap&&<p className="gmiss">Недостаточно активности за {YEAR} чтобы попасть на карту =(</p>}</div><div className="hbody">
       <Graph g={g} me={u}/>
     </div></div>)}
   s.push(<div className="hslide"><div className="slide-l"><h2 className="tails">Слова<br/>сервера</h2><p className="sdesc">Слова, которыми сервер говорит чаще всего за год.</p></div><div className="hbody">

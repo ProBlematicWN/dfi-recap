@@ -27,6 +27,11 @@ G_m = C.Counter(); G_wk = C.Counter()
 _wk = lambda dstr: (datetime.strptime(dstr[:10], '%Y-%m-%d').date() - timedelta(days=datetime.strptime(dstr[:10], '%Y-%m-%d').weekday())).isoformat()
 G_first = G_last = None
 for m in msgs:
+    f = m.get('forwardedMessage') # DCE кладёт оригинал пересланного сообщения сюда; верхнеуровневые content/attachments у форварда пустые
+    if f:
+        m['content'] = f.get('content') or m['content']
+        m['attachments'] = f.get('attachments') or m['attachments']
+        m['_fwd'] = 1
     a = m['author']
     ts = m['timestamp']
     G_first = ts if G_first is None or ts < G_first else G_first
@@ -59,7 +64,7 @@ for m in msgs:
     if pop or txt.strip() or m['attachments']: u['cand'].append((pop, rxr, txt, [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']], m['timestamp']))
     if pop and (not u['best'] or pop > u['best']['rx']):
         r0 = max(rxr, key=lambda r: r['count']) # реакция с наибольшим числом людей — покажем на карточке best
-        u['best'] = {'rx': pop, 'emoji': r0['emoji'], 'emojiImg': r0['emojiImg'], 'reactions': sorted(rxr, key=lambda r: -r['count']), 'ts': m['timestamp'], 'text': m['content'][:500] + ('...' if len(m['content']) > 500 else ''), 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'],
+        u['best'] = {'rx': pop, 'emoji': r0['emoji'], 'emojiImg': r0['emojiImg'], 'reactions': sorted(rxr, key=lambda r: -r['count']), 'ts': m['timestamp'], 'text': m['content'][:500] + ('...' if len(m['content']) > 500 else ''), 'ch': m['_ch'], 'mid': m['id'], 'chid': m['_cid'], 'fwd': m.get('_fwd', 0),
                     'attachments': [{'id': a['id'], 'name': a.get('fileName', '')} for a in m['attachments']]}
 # общий пул сообщений всех авторов — чужие снежинки в фоне каждого юзера; по месяцам, чтобы семплинг был дёшевым
 pool_m = C.defaultdict(list)
