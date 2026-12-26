@@ -43,6 +43,10 @@ for m in msgs:
     hr = int(m['timestamp'][11:13]); u['hours'][hr] += 1; G_h[hr] += 1; G_ch[m['_ch']] += 1
     G_m[ts[:7]] += 1; G_wk[_wk(ts)] += 1
     u['att'] += len(m['attachments'])
+    if not m['attachments']: # гифка/картинка ссылкой с превью в embed: медиа.discordapp.net — считаем вложением, чтобы карточка рисовала превью (стат att не трогаем)
+        mm = re.search(r'media\.discordapp\.(?:com|net)/attachments/\d+/(\d+)/([^?\s"\']+)',
+                       (m['content'] or '') + ' ' + ' '.join((e.get('thumbnail') or {}).get('url', '') for e in m.get('embeds', [])))
+        if mm: m['attachments'] = [{'id': mm.group(1), 'fileName': mm.group(2)}]
     for x in m['mentions']: U[x['id']]['ment'] += 1
     txt = MRE.sub(' ', m['content']) if MRE else m['content']
     for t in re.findall(r'[^\W\d_]{4,}', re.sub(r'https?://\S+|<[^>]+>', '', txt).lower()):
