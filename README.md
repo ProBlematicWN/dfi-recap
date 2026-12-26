@@ -27,6 +27,7 @@ npm run dev            # фронт на :5173 (или npm run devall)
 | `CLIENT_ID` / `CLIENT_SECRET` | OAuth2-приложение из [Developer Portal](https://discord.com/developers/applications) |
 | `REDIRECT_URI` | должен ТОЧНО совпадать с Redirect URI в Portal, иначе Discord молча не отдаст код |
 | `GUILD_ID` | id сервера (нужен для ссылок «Посмотреть») |
+| `GUEST_TOKEN` | секрет гостевого входа `/?guest=<token>` (cookie `g` на 30 дней, без аккаунта) |
 
 ## Пайплайн данных (порядок важен)
 
@@ -56,10 +57,13 @@ data/events.json события года (правится вручную)
 src/            фронт (App.jsx — все слайды)
 tools/          скрипты сборки + визуальная проверка
 server.js       прод-сервер (auth, API, медиа, кеширование аватарок)
+media/          скачанные вложения (manifest.json, в .gitignore)
+events-media/   фотки событий года (в .gitignore)
 ```
 
 ## Тонкости
 
 - **Данные приватные**: `exports/`, `data/*.json` (кроме `events.json`), `voice_*.json`, `.env`.
 - **Тест-режим**: `?as=<discord id>` — рекап от лица другого участника (принимаются только id).
+- **Гостевой режим**: `/?guest=<GUEST_TOKEN>` — вход без аккаунта; дальше `/api/*` видит гостя (без `?as=` — только глобальный рекап).
 - Пинги в экспортах DCE рендерит как текст `@Ник` — `build_recap.py` вычищает их перед подсчётом слов, иначе ники уедут в топ-слов.
