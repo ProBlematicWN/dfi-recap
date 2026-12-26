@@ -5,7 +5,7 @@ import {chromium} from 'playwright-core'
 import fs from 'fs'
 const NAME = process.argv[2]
 fs.mkdirSync('/tmp/dfi-shots', {recursive: true})
-const b = await chromium.launch({executablePath: '/usr/bin/chromium', headless: true})
+const b = await chromium.launch({executablePath: fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':'/usr/bin/google-chrome-stable', headless: true})
 for (const [w, h] of [[375, 812], [1440, 900]]) {
   for (const c of ['0', '1', '8']) {
     await fetch(`http://127.0.0.1:3210/setcase/${c}`)

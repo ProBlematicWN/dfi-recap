@@ -2,7 +2,8 @@
 // 1) колесо листает слайды вертикальным скроллом; 2) «События года» пиннится, вертикальный скролл
 // сдвигает таймлайн вбок; 3) после конца секции скролл снова вертикальный. Запуск: node tools/scroll_check.mjs
 import {chromium} from 'playwright-core'
-const b = await chromium.launch({executablePath: '/usr/bin/chromium', headless: true, args: ['--no-sandbox']})
+import fs from 'fs'
+const b = await chromium.launch({executablePath: fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':'/usr/bin/google-chrome-stable', headless: true, args: ['--no-sandbox']})
 for (const vp of [{width: 1440, height: 900}, {width: 375, height: 812}]) {
   const p = await b.newPage({viewport: vp})
   const errs = []
